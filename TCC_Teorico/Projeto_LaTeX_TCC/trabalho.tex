@@ -12,36 +12,60 @@
 \usepackage{pdflscape}
 \usepackage{array}
 \usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{needspace}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\lstset{upquote=true}
+\DeclareCaptionFormat{semhifen}{\hyphenpenalty=10000\exhyphenpenalty=10000#1#2#3}
+\captionsetup{format=semhifen,justification=raggedright,singlelinecheck=false}
+
 \lstdefinelanguage{RustLumi}{morekeywords={fn,let,mut,while,match,return,if,else,Some,None,Ok,Err,Self,pub},sensitive=true,morecomment=[l]{//},morestring=[b]"}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
-% UTP, nível 3: frase em caixa normal. As quatro entradas técnicas preservam
-% literalmente seus títulos no fonte; a transformação é somente de apresentação.
 \usepackage{expl3}
-\ExplSyntaxOn
-\cs_new:Npn \tituloUTP #1 {
-  \str_case:nnF {#1} {
-    {Tecnologias~Adotadas}{Tecnologias~adotadas}
-    {Pipeline~de~Compilação~e~Execução}{Pipeline~de~compilação~e~execução}
-    {Estruturas~de~Dados~da~Implementação}{Estruturas~de~dados~da~implementação}
-    {Algoritmos~de~Análise~e~Execução}{Algoritmos~de~análise~e~execução}
-  } {#1}
+\usepackage{calc}
+\setlength{\bibitemsep}{\onelineskip}
+% Endereços eletrônicos: quebra apenas após barras e separadores de parâmetros,
+% nunca no protocolo (https://) nem no meio de nomes de arquivo ou DOI.
+\makeatletter
+\def\UrlBreaks{\do\/\do\?\do\&\do\=}
+\def\UrlBigBreaks{}
+\def\UrlNoBreaks{\do\(\do\[\do\{\do\<\do\:}
+\makeatother
+% Prefere iniciar o endereço em nova linha a parti-lo.
+\mathchardef\UrlBreakPenalty=600
+\mathchardef\UrlBigBreakPenalty=600
+\newlength{\hashwidth}
+\newcommand{\hashcod}[1]{%
+    \par\nopagebreak\noindent
+    \settowidth{\hashwidth}{\texttt{#1}}%
+    \ifdim\hashwidth>\linewidth
+        \resizebox{\linewidth}{!}{\texttt{#1}}%
+    \else\mbox{\texttt{#1}}\fi\par
 }
-% Hashes (commits e SHA-256) em fonte monoespaçada, com quebra de linha
-% permitida entre quaisquer caracteres e sem hífen, para não alterar o valor.
-\cs_new_protected:Npn \hashcod #1 {
-  \texttt{ \tl_map_inline:nn {#1} { ##1 \allowbreak } }
-}
-\ExplSyntaxOff
-\let\subsecaoutp\subsection
-\RenewDocumentCommand{\subsection}{s o m}{%
-  \IfBooleanTF{#1}{\subsecaoutp*{\tituloUTP{#3}}}{%
-    \IfNoValueTF{#2}{\subsecaoutp[\tituloUTP{#3}]{\tituloUTP{#3}}}%
-      {\subsecaoutp[\tituloUTP{#2}]{\tituloUTP{#3}}}}}
 
 \usepackage{xspace}
 \usepackage{xcolor}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
+\newif\ifpaginapaisagem
+\newenvironment{paisagem}{%
+    \clearpage\begingroup\pagestyle{empty}%
+    \begin{landscape}\global\paginapaisagemtrue
+}{%
+    \end{landscape}\global\paginapaisagemfalse\endgroup
+}
+\AddToHook{shipout/foreground}{%
+    \ifpaginapaisagem
+    \begin{tikzpicture}[remember picture,overlay]
+    \node[rotate=90] at
+        ([xshift=2cm,yshift=-2cm]current page.north west)
+        {\normalfont\normalsize\thepage};
+    \end{tikzpicture}%
+    \fi
+}
+
 \usepackage{forest}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
@@ -118,7 +142,6 @@ como requisito à obtenção do grau de Bacharel.}
 \newcommand{\citeQian}{(Qian; Lehman, 2017)}
 \newcommand{\citeNystrom}{(Nystrom, 2021)}
 \newcommand{\citeBecker}{(Becker \textit{et al.}, 2019)}
-\newcommand{\citeGamma}{(Gamma \textit{et al.}, 1994)}
 \newcommand{\citeCarga}{(Sweller; van Merriënboer; Paas, 1998)}
 \newcommand{\citeGuo}{(Guo, 2018)}
 
@@ -126,7 +149,15 @@ como requisito à obtenção do grau de Bacharel.}
 % trabalho quanto nas respectivas listas.
 \renewcommand{\legenda}[2][]{%
     \centering
+    \begingroup\hyphenpenalty=10000\exhyphenpenalty=10000
     \caption[\MakeTextUppercase{#2}]{\maybeLabel{#1}\MakeTextUppercase{#2}}%
+    \endgroup
+}
+
+\usepackage{xstring}
+\let\urloriginal\url
+\renewcommand{\url}[1]{%
+    \IfBeginWith{#1}{https://doi.org/}{\mbox{\urloriginal{#1}}}{\urloriginal{#1}}%
 }
 
 % =================================================================================================
@@ -147,29 +178,25 @@ como requisito à obtenção do grau de Bacharel.}
 % RESUMO
 % -------------------------------------------------------------------------------------------------
 \begin{resumo}
-Este trabalho apresenta o Luminthor, um ambiente integrado de desenvolvimento
-(IDE, do inglês \textit{Integrated Development Environment}) textual para a
-prática de lógica de programação em Android. O problema de pesquisa consiste
-em reunir edição, análise, mensagens em português e visualização da execução
-em um aplicativo com processamento local. O objetivo é desenvolver essa
-integração por meio da linguagem didática Lumi, de um motor Rust e de uma
-interface Flutter, conectados por uma interface de funções externas
-(FFI, do inglês \textit{Foreign Function Interface}). A pesquisa é aplicada,
-de caráter tecnológico e com objetivos exploratórios; combina pesquisa
-bibliográfica, desenvolvimento de artefato e levantamento por questionário,
-com análise quantitativa descritiva e apoio qualitativo dos comentários.
-O aplicativo reúne editor com autocompletar e modelos de código, gestão local
-de arquivos, diagnósticos em português, visualização de tokens e árvore
-sintática abstrata e depurador por rastro navegável, além de uma trilha com
-seis módulos e 18 aulas. A verificação final aprovou 68 testes Rust e
-162 testes Flutter, com análise estática Flutter sem problemas reportados. A coleta de 9 a 13 de novembro recebeu 12 envios, com uma recusa
-excluída; dos 11 respondentes consentidos, oito declararam instalar e abrir o
-aplicativo e responderam aos oito itens de usabilidade. As medianas variaram
-de 4,5 a 5,0 na escala de cinco pontos, com seis a oito respostas favoráveis
-por item. Os comentários indicaram prioridades de navegação, identificação do
-depurador, digitação e interpretação de um diagnóstico. A amostra pequena,
-a experiência prévia predominante e os relatos incompletos restringem a avaliação à usabilidade percebida. A contribuição tecnológica é a integração de edição, processamento
-local, inspeção da execução e conteúdo didático em um ambiente móvel.
+Este trabalho aborda o problema de integrar edição de código, análise,
+mensagens em português e visualização da execução em um aplicativo Android
+com processamento local, voltado à prática introdutória de lógica de
+programação. Para isso, foi desenvolvido o Luminthor, um ambiente integrado
+de desenvolvimento que reúne a linguagem didática Lumi, um motor Rust e uma
+interface Flutter. A pesquisa é aplicada, de caráter tecnológico e com
+objetivos exploratórios; combina pesquisa bibliográfica, desenvolvimento de
+artefato, verificação automatizada e avaliação por questionário, com análise
+quantitativa descritiva e apoio qualitativo dos comentários. Como resultado,
+o protótipo integra edição, diagnósticos em português, inspeção da estrutura
+dos programas, depuração por rastro navegável e conteúdo didático. A
+verificação automatizada não apresentou falhas nos testes executados, e a
+avaliação exploratória registrou percepção favorável de usabilidade entre
+os participantes que declararam utilizar o aplicativo, além de dificuldades
+de navegação, digitação e compreensão de recursos. Conclui-se que a
+contribuição tecnológica está na integração desses recursos em um ambiente
+móvel com processamento local. A amostra pequena, a experiência prévia
+predominante e os relatos incompletos restringem os achados à usabilidade
+percebida, sem permitir conclusões sobre ganhos de aprendizagem.
 
 \palavraschave{ensino de programação; interpretadores didáticos; dispositivos móveis; ambientes de desenvolvimento; lógica de programação}
 \end{resumo}
@@ -177,22 +204,27 @@ local, inspeção da execução e conteúdo didático em um ambiente móvel.
 % -------------------------------------------------------------------------------------------------
 % LISTAS
 % -------------------------------------------------------------------------------------------------
-\listadefiguras
 \begingroup
+\hyphenpenalty=10000\exhyphenpenalty=10000
+\listadefiguras
 \setpnumwidth{2.2em}
 \setrmarg{4em}
 \listadequadros
 \listadetabelas
+\listadecodigos
 \endgroup
 
 % -------------------------------------------------------------------------------------------------
 % SIGLAS
 % -------------------------------------------------------------------------------------------------
 \begin{siglas}
+    \setlength{\itemsep}{0.25\baselineskip}
+    \setlength{\parsep}{0pt}
+    \item[AMD] \textit{Advanced Micro Devices} (dispositivos microeletrônicos avançados; nome do fabricante de processadores)
     \item[AOT] \textit{Ahead-Of-Time} (compilação antecipada)
     \item[API] \textit{Application Programming Interface} (interface de programação de aplicações)
     \item[APK] \textit{Android Package} (pacote de aplicativo Android)
-    \item[ARM] \textit{Advanced RISC Machine} (arquitetura de processador)
+    \item[ARM] \textit{Advanced RISC Machine} (máquina avançada de conjunto reduzido de instruções)
     \item[AST] \textit{Abstract Syntax Tree} (árvore sintática abstrata)
     \item[BNF] \textit{Backus-Naur Form} (forma de Backus-Naur)
     \item[CLI] \textit{Command-Line Interface} (interface de linha de comando)
@@ -200,34 +232,33 @@ local, inspeção da execução e conteúdo didático em um ambiente móvel.
     \item[DSR] \textit{Design Science Research} (pesquisa em ciência do projeto)
     \item[EBNF] \textit{Extended Backus-Naur Form} (forma estendida de Backus-Naur)
     \item[FFI] \textit{Foreign Function Interface} (interface de funções externas)
-    \item[GB] \textit{Gigabyte} (unidade de informação digital)
+    \item[GCC] \textit{GNU Compiler Collection} (coleção de compiladores GNU)
+    \item[GIMP] \textit{GNU Image Manipulation Program} (programa de manipulação de imagens GNU)
     \item[GLC] Gramática livre de contexto
-    \item[GTK] \textit{GIMP Toolkit} (conjunto de ferramentas para interface gráfica)
+    \item[GNU] \textit{GNU's Not Unix} (GNU não é Unix)
+    \item[GTK] \textit{GIMP Toolkit} (conjunto de ferramentas do GIMP)
     \item[IBGE] Instituto Brasileiro de Geografia e Estatística
     \item[IDE] \textit{Integrated Development Environment} (ambiente integrado de desenvolvimento)
     \item[ILDE] \textit{Integrated Learning Development Environment} (ambiente integrado de desenvolvimento para aprendizagem)
     \item[ISO] \textit{International Organization for Standardization} (Organização Internacional de Normalização)
     \item[JDK] \textit{Java Development Kit} (kit de desenvolvimento Java)
-    \item[JSON] \textit{JavaScript Object Notation} (notação de objetos JavaScript)
-    \item[kB] \textit{Kilobyte} (unidade de informação digital)
-    \item[LL] \textit{Left-to-right, Leftmost derivation} (leitura e derivação à esquerda)
-    \item[LLVM] Nome do projeto de infraestrutura de compiladores
-    \item[MB] \textit{Megabyte} (unidade de informação digital)
+    \item[LL] \textit{Left-to-right, Leftmost derivation} (leitura da esquerda para a direita e derivação mais à esquerda)
     \item[MVVM] \textit{Model-View-ViewModel} (modelo, visão e modelo de apresentação)
-    \item[NA] Não aplicável
-    \item[NC] Não confirmado
     \item[NDK] \textit{Native Development Kit} (kit de desenvolvimento nativo)
     \item[PDB] \textit{Python Debugger} (depurador Python)
     \item[PNAD] Pesquisa Nacional por Amostra de Domicílios
     \item[RAM] \textit{Random Access Memory} (memória de acesso aleatório)
     \item[RF] Requisito funcional
+    \item[RISC] \textit{Reduced Instruction Set Computer} (computador com conjunto reduzido de instruções)
     \item[RNF] Requisito não funcional
     \item[SDK] \textit{Software Development Kit} (kit de desenvolvimento de software)
     \item[SHA-256] \textit{Secure Hash Algorithm}, 256 bits (resumo criptográfico)
     \item[SUS] \textit{System Usability Scale} (escala de usabilidade do sistema)
+    \item[SVG] \textit{Scalable Vector Graphics} (gráficos vetoriais escaláveis)
     \item[TIC] Tecnologias da informação e comunicação
     \item[UI] \textit{User Interface} (interface do usuário)
     \item[UTF-8] \textit{Unicode Transformation Format}, 8 bits (formato de transformação Unicode)
+    \item[WebP] Nome do formato de imagem para a Web, com suporte a compressão e animação
 \end{siglas}
 
 % -------------------------------------------------------------------------------------------------
@@ -235,9 +266,9 @@ local, inspeção da execução e conteúdo didático em um ambiente móvel.
 % -------------------------------------------------------------------------------------------------
 \begin{simbolos}
     \item[$G$] Gramática livre de contexto
-    \item[$V$] Conjunto de não terminais; na análise do rastro, quantidade máxima de vínculos por estado
+    \item[$V$] Conjunto de símbolos não terminais da gramática
     \item[$\Sigma$] Conjunto de símbolos terminais
-    \item[$P$] Conjunto de produções; na análise do rastro, quantidade de passos
+    \item[$P$] Conjunto de produções da gramática
     \item[$S$] Símbolo inicial da gramática
     \item[$A$] Não terminal de uma produção
     \item[$\rightarrow$] Produção gramatical
@@ -247,7 +278,9 @@ local, inspeção da execução e conteúdo didático em um ambiente móvel.
     \item[$*$] Fecho de Kleene, na definição formal da gramática
     \item[$k$] Quantidade de tokens de antecipação; no depurador, índice do passo selecionado
     \item[$N$] Limite inteiro do laço
-    \item[$\mathcal{O}(PV)$] Ordem assintótica do armazenamento de estados do rastro
+    \item[$T$] Quantidade de passos do rastro de execução
+    \item[$B$] Quantidade máxima de vínculos por estado do rastro de execução
+    \item[$\mathcal{O}(TB)$] Ordem assintótica do armazenamento de estados do rastro
     \item[$L$] Quantidade de linhas do programa de medição
     \item[$n$] Tamanho do grupo de participantes
 \end{simbolos}
@@ -273,53 +306,79 @@ Este trabalho apresenta o Luminthor, um ambiente Android para edição, análise
 e execução de programas na linguagem didática Lumi. O termo \textit{nativo}
 designa o motor Rust compilado para o processador do aparelho e integrado à
 interface em Flutter. Os programas Lumi são interpretados localmente por
-percurso da AST, sem geração de código de máquina para cada programa do estudante.
+percurso da árvore sintática abstrata (AST, do inglês \textit{Abstract Syntax Tree}),
+sem geração de código de máquina para cada programa do estudante.
+
+O aplicativo é distribuído como pacote Android
+(APK, do inglês \textit{Android Package}). A linguagem Lumi abrange variáveis,
+constantes, expressões, condicionais, laços, funções e saída textual. A versão
+atual não oferece comando de leitura de entrada nem vetores, literais de listas
+ou acesso por índice.
+
+A execução dos programas, o armazenamento de arquivos e o progresso das aulas
+ocorrem localmente. O recorte não inclui uma versão validada para iOS nem
+sincronização entre aparelhos. As palavras reservadas da linguagem permanecem em
+inglês, enquanto os diagnósticos são apresentados em português. A interface combina
+rótulos em ambos os idiomas.
 
 A aprendizagem inicial de programação envolve dificuldades conceituais e de uso das
-ferramentas. Bennedsen e Caspersen (2007) encontraram aprovação agregada de 67\%
-nas instituições participantes, correspondente a 33\% de não aprovação. Watson e
-Li (2014) obtiveram aprovação média de 67,7\% ao analisar dados de 161 turmas em
-15 países \citeTaxas. Neste trabalho, o problema é discutido a partir das dificuldades de interação com
-ambientes de programação e das condições de acesso aos equipamentos.
+ferramentas. Estudos sobre disciplinas introdutórias registram resultados de
+aprovação que variam entre instituições e turmas \citeTaxas. Este trabalho aborda
+as dificuldades de interação com ambientes de programação e as condições de
+acesso aos equipamentos.
 
 O projeto do Portugol Studio apresenta um ambiente integrado de desenvolvimento (IDE, do inglês \textit{Integrated Development Environment}) voltado a iniciantes, com linguagem
 e diagnósticos em português \citeNoschang. Pesquisas com o DrRacket identificam
 dificuldades na interpretação do vocabulário e dos destaques associados às mensagens,
-mesmo em um ambiente educacional \citeMarceauOnward. Esses trabalhos motivam o cuidado com a apresentação dos diagnósticos.
+mesmo em um ambiente educacional \citeMarceauOnward. Esses resultados orientam
+os diagnósticos do Luminthor.
 
 Um levantamento com aprendizes cuja língua materna não é o inglês identifica
 dificuldades de leitura de materiais e de código \citeGuo. No Luminthor, o recorte
 linguístico tratado é a compreensão de mensagens de erro e explicações em português.
 As palavras reservadas da Lumi permanecem em inglês por uma escolha de projeto
 voltada à familiarização com convenções de linguagens de uso geral, como preparação
-para uma futura transferência. Seus fundamentos e compromissos são discutidos na
-Seção~\ref{sec:idioma_lumi}.
+para uma futura transferência.
 
 A Figura~\ref{fig:comparativo-diagnosticos} compara o mesmo tipo de erro em C e em
 Lumi: o uso do identificador não declarado \texttt{totla} após a declaração de
-\texttt{total}. O GCC 16.2.1 informa, em inglês, a linha e a coluna do erro, destaca
-o trecho e sugere \texttt{total}. O Luminthor classifica o problema como erro
-semântico, indica a linha 2 e a coluna 7, explica em português que a variável
-\texttt{totla} não foi declarada e apresenta a dica ``Você quis dizer `total'?''.
+\texttt{total}. Na Figura~\ref{fig:comparativo-diagnosticos}\subref{fig:comparativo-gcc},
+a coleção de compiladores GNU (GCC, do inglês
+\textit{GNU Compiler Collection}), na versão 16.2.1, informa, em inglês, a linha e a coluna do erro, destaca
+o trecho e sugere \texttt{total}. Na Figura~\ref{fig:comparativo-diagnosticos}\subref{fig:comparativo-lumi},
+o Luminthor classifica o problema como erro semântico, indica a linha 2 e a coluna 7,
+explica em português que a variável
+\texttt{totla} não foi declarada e apresenta a dica ``Você quis dizer \textquotesingle{}total\textquotesingle{}?''.
 
 \begin{figure}[htbp]
 \centering
-\legenda[fig:comparativo-diagnosticos]{Diagnósticos de identificador não declarado em C e em Lumi }
+\legenda[fig:comparativo-diagnosticos]{Diagnósticos de identificador não declarado em C e em Lumi}
 \begin{minipage}[t]{0.56\textwidth}
-\centering\textbf{Compilador GCC}\par\smallskip
+\vspace{0pt}
+\centering
+\subfloat[][GCC]{%
+\label{fig:comparativo-gcc}%
 \includegraphics[width=\linewidth]{imagens/diagnostico-gcc.png}
+}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.38\textwidth}
-\centering\textbf{Luminthor}\par\smallskip
-\includegraphics[height=0.45\textheight]{imagens/diagnostico-lumi-totla.png}
+\vspace{0pt}
+\centering
+\subfloat[][Luminthor]{%
+\label{fig:comparativo-lumi}%
+\includegraphics[width=\linewidth]{imagens/diagnostico-lumi-totla.png}
+}
 \end{minipage}
 \fonte{O autor (2026).}
 \end{figure}
 
-Os programas utilizados na comparação são apresentados a seguir. A equivalência
-refere-se à categoria do erro; as linguagens possuem sintaxes e diagnósticos próprios.
+Os programas utilizados na comparação são apresentados no
+Código~\ref{cod:diagnostico_c}, em C, e no Código~\ref{cod:diagnostico_lumi},
+em Lumi. A equivalência refere-se à categoria do erro; as linguagens possuem
+sintaxes e diagnósticos próprios.
 
-\noindent\begin{minipage}[t]{0.48\textwidth}
+\begin{codigo}[htbp]
+\legenda[cod:diagnostico_c]{Programa em C com identificador não declarado}
 \begin{lstlisting}[language=C,numbers=none]
 #include <stdio.h>
 int main(void) {
@@ -328,23 +387,24 @@ int main(void) {
     return 0;
 }
 \end{lstlisting}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.48\textwidth}
+\fonteautor
+\end{codigo}
+
+\begin{codigo}[htbp]
+\legenda[cod:diagnostico_lumi]{Programa em Lumi com identificador não declarado}
 \begin{lstlisting}[language={},numbers=none]
 var total = 15;
 print(totla);
 \end{lstlisting}
-\end{minipage}\par
+\fonteautor
+\end{codigo}
+\FloatBarrier
 
-Quanto ao acesso, a Pesquisa Nacional por Amostra de Domicílios (PNAD) Contínua, no módulo de tecnologias da informação e comunicação (TIC) de 2023 informa que, entre as pessoas de dez anos
-ou mais que utilizaram a internet, 98,8\% acessaram pelo celular e 34,2\% pelo
-microcomputador. Entre os estudantes que acessaram a internet, 44,4\% utilizaram
-microcomputador (Instituto Brasileiro de Geografia e Estatística -- IBGE, 2024, p.~10--11). Meirelles (2025) registra 272 milhões de \textit{smartphones}
-e 230 milhões de computadores em uso, com cerca de 1,3 e 1,1 aparelho por habitante,
-respectivamente; a categoria de computadores inclui desktops, notebooks e tablets
-\citeFgv. A associação entre renda e posse de computador é discutida na Seção~\ref{sec:acesso_equipamentos}.
-
-\section{Problema de Pesquisa e Justificativa}
+Além da compreensão das mensagens, a prática de programação depende do acesso
+a equipamentos adequados. Os levantamentos do Instituto Brasileiro de Geografia e
+Estatística (IBGE, 2024) e de Meirelles (2025) indicam a ampla presença do celular
+e diferenças de acesso a microcomputadores. Esse cenário motiva o desenvolvimento
+de ferramentas para a prática de programação nos aparelhos disponíveis ao estudante.
 
 O problema de pesquisa é expresso pela seguinte questão: como desenvolver
 uma IDE textual móvel, com motor didático nativo, que reúna edição, análise,
@@ -352,17 +412,13 @@ mensagens em português e visualização da execução para a prática introdut�
 de lógica de programação em Android?
 
 A justificativa reúne duas necessidades: permitir a prática no aparelho móvel
-e tornar observáveis a estrutura e a execução dos programas. Os indicadores de
-acesso apresentados contextualizam a escolha da plataforma. O funcionamento local permite
+e tornar observáveis a estrutura e a execução dos programas. O funcionamento local permite
 realizar a análise e a execução sem um servidor de compilação.
 
 A apresentação de diagnósticos com localização e explicação em português,
-aliada à inspeção de tokens, árvore sintática abstrata (AST, do inglês \textit{Abstract Syntax Tree}) e estados das variáveis, orienta o projeto do
+aliada à inspeção de tokens, AST e estados das variáveis, orienta o projeto do
 ambiente. O recorte do trabalho é a construção dessa integração e o exame
-exploratório de sua usabilidade percebida. O alcance das evidências é discutido
-no Capítulo~\ref{cap:resultados}.
-
-\section{Objetivos}
+exploratório de sua usabilidade percebida.
 
 O objetivo geral é desenvolver um ambiente Android para edição, análise e
 interpretação local de programas Lumi, com mensagens em português e visualização
@@ -371,81 +427,59 @@ da execução, destinado à prática introdutória de lógica de programação.
 Os objetivos específicos são:
 
 \begin{alineas}
-    \item Projetar uma interface de edição para telas sensíveis ao toque, com realce de sintaxe, numeração de linhas, autocompletar, modelos de código e visualizações de tokens, AST e rastro de execução;
-    \item Especificar a sintaxe da linguagem didática Lumi por meio de uma gramática livre de contexto, distinguindo suas palavras reservadas das mensagens e explicações em português;
-    \item Construir e integrar módulos de análise léxica, sintática e semântica e um interpretador que executem localmente no dispositivo Android, sem dependência de servidor de compilação;
-    \item Produzir diagnósticos com localização da falha, explicação e sugestões delimitadas por regras, incluindo a comparação de nomes semelhantes;
-    \item Implementar um depurador por rastro navegável que apresente a evolução dos valores das variáveis, dos escopos e da pilha de chamadas;
-    \item Avaliar, em caráter exploratório, a usabilidade percebida por participantes voluntários, incluindo a clareza percebida dos diagnósticos e o uso inicial do depurador;
-    \item Integrar a Trilha Lumi ao editor, com aulas, exemplos e atividades para a prática de conteúdos introdutórios;
-    \item Implementar a gestão local de programas, com criação, salvamento, importação e exportação de arquivos.
+    \item projetar uma interface de edição para telas sensíveis ao toque, com realce de sintaxe, numeração de linhas, autocompletar, modelos de código e visualizações de tokens, AST e rastro de execução;
+    \item especificar a sintaxe da linguagem didática Lumi por meio de uma gramática livre de contexto, distinguindo suas palavras reservadas das mensagens e explicações em português;
+    \item construir e integrar módulos de análise léxica, sintática e semântica e um interpretador que executem localmente no dispositivo Android, sem dependência de servidor de compilação;
+    \item produzir diagnósticos com localização da falha, explicação e sugestões delimitadas por regras, incluindo a comparação de nomes semelhantes;
+    \item implementar um depurador por rastro navegável que apresente a evolução dos valores das variáveis, dos escopos e da pilha de chamadas;
+    \item avaliar, em caráter exploratório e por questionário, a percepção dos participantes sobre a usabilidade do aplicativo, a clareza dos diagnósticos e o apoio do depurador;
+    \item integrar a Trilha Lumi ao editor, com aulas, exemplos e atividades para a prática de conteúdos introdutórios;
+    \item implementar a gestão local de programas, com criação, salvamento, importação e exportação de arquivos.
 \end{alineas}
 
-\section{Delimitação do Escopo}
-\label{sec:escopo}
-
-O artefato documentado é um aplicativo Android, distribuído como pacote
-APK (do inglês \textit{Android Package}). A linguagem Lumi abrange
-variáveis, constantes, expressões, condicionais, laços, funções e saída textual.
-A versão atual não oferece comando de leitura de entrada nem vetores, literais de listas ou acesso por índice.
-
-A execução dos programas, o armazenamento de arquivos e o progresso das aulas
-ocorrem localmente. O recorte não inclui uma versão validada para iOS nem
-sincronização entre aparelhos. As palavras reservadas e os rótulos da interface permanecem em inglês, enquanto os diagnósticos são apresentados em português; essa escolha é discutida na Seção~\ref{sec:idioma_lumi}. A avaliação utilizou respostas voluntárias a um formulário após a experimentação do aplicativo.
-
-\section{Síntese do Método}
-
-A pesquisa articula a construção do artefato à sua verificação técnica e a
-uma avaliação exploratória de uso. Foram definidas a sintaxe da Lumi e sua
-representação em AST, implementado o motor Rust e integrada a interface Flutter.
-A estratégia de interpretação por caminhada na AST é descrita por Nystrom (2021).
-
-A avaliação utilizou um formulário eletrônico com questões de perfil e
-instalação, tarefas práticas, afirmações de usabilidade e comentários opcionais.
-A análise organizou frequências, medianas, concordância por item e categorias
-de comentários. Os critérios de inclusão e o tratamento dos registros são
-descritos no Capítulo~\ref{cap:metodologia}; os quantitativos e resultados,
-no Capítulo~\ref{cap:resultados}.
-
-\section{Contribuições do Trabalho}
+A pesquisa definiu a sintaxe da Lumi e sua representação em AST, implementou
+o motor Rust e integrou a interface Flutter.
+O artefato foi submetido à verificação técnica e a uma avaliação exploratória
+por questionário, respondido após a experimentação do aplicativo. O instrumento
+reuniu questões de perfil e instalação, tarefas práticas, afirmações de
+usabilidade e comentários opcionais. A análise organizou frequências, medianas,
+concordância por item e categorias de comentários.
 
 O depurador por rastro navegável é o recurso central da contribuição didática
 pretendida: relaciona código, valores e escopos ao estado escolhido da execução.
-Seu fundamento é discutido na Seção~\ref{sec:visualizacao_programas}.
 
 As contribuições concretizadas no artefato e na documentação são:
 
 \begin{alineas}
-    \item Uma linguagem didática textual com motor Rust local, integração com Flutter e exposição dos resultados das etapas de análise;
-    \item Um ambiente Android que reúne editor, diagnósticos em português, inspeção de tokens e AST e depurador com rastro de execução;
-    \item A integração de aulas, exemplos e atividades da Trilha Lumi à prática no editor, com persistência local de programas e progresso;
-    \item A documentação da arquitetura, da verificação técnica e de uma avaliação exploratória de usabilidade percebida.
+    \item uma linguagem didática textual com motor Rust local, integração com Flutter e exposição dos resultados das etapas de análise;
+    \item um ambiente Android que reúne editor, diagnósticos em português, inspeção de tokens e AST e depurador com rastro de execução;
+    \item a integração de aulas, exemplos e atividades da Trilha Lumi à prática no editor, com persistência local de programas e progresso;
+    \item a documentação da arquitetura, da verificação técnica e de uma avaliação exploratória de usabilidade percebida.
 \end{alineas}
 
-\section{Organização do Trabalho}
+O repositório público \url{https://github.com/Vinni071/Luminthor} reúne o
+código-fonte do Luminthor, incluindo o aplicativo Flutter, o motor Rust e este
+trabalho. O instalador Android (APK) pode ser obtido em
+\url{https://luminthor.vercel.app/}.
 
-O Capítulo~\ref{cap:fundamentacao} apresenta a fundamentação teórica.
-O Capítulo~\ref{cap:trabalhos_relacionados} discute e compara os trabalhos
-relacionados. O Capítulo~\ref{cap:metodologia} descreve a caracterização da
-pesquisa, os procedimentos e a avaliação exploratória. O
-Capítulo~\ref{cap:desenvolvimento} apresenta a linguagem Lumi, a arquitetura,
-a implementação do Luminthor e a estratégia de testes.
-O Capítulo~\ref{cap:resultados} reúne os resultados técnicos e os relatos dos
-participantes, seguidos de discussão e limitações.
-O Capítulo~\ref{cap:conclusao} apresenta a conclusão, o alcance dos objetivos
-e as possibilidades de continuidade.
-
-Após as referências, o Apêndice~\ref{ape:manual_usuario}
-(p.~\pageref{ape:manual_usuario}) apresenta o manual do usuário, e o
-Apêndice~\ref{ape:manual_tecnico} (p.~\pageref{ape:manual_tecnico}) reúne as
-instruções de preparação das ferramentas, compilação, interface de funções externas (FFI, do inglês \textit{Foreign Function Interface}) e verificação.
-Os Apêndices~\ref{ape:formulario} e~\ref{ape:consentimento} reproduzem o
-formulário aplicado e o texto de consentimento.
-
-O código-fonte do Luminthor, incluindo o aplicativo Flutter, o motor Rust e esta
-monografia, encontra-se disponível no repositório público
-\url{https://github.com/Vinni071/Luminthor}, e o instalador Android (APK) pode ser
-obtido em \url{https://luminthor.vercel.app/}.
+O Capítulo~\ref{cap:fundamentacao} apresenta a fundamentação teórica;
+o Capítulo~\ref{cap:trabalhos_relacionados} discute e compara os trabalhos
+relacionados; e o Capítulo~\ref{cap:metodologia} descreve a pesquisa, os
+procedimentos, a avaliação exploratória e suas limitações. O Capítulo~\ref{cap:desenvolvimento}
+apresenta a linguagem Lumi, a arquitetura, a implementação e os testes do
+Luminthor. O Capítulo~\ref{cap:resultados} reúne os resultados técnicos e os
+relatos dos participantes, seguidos de discussão. O
+Capítulo~\ref{cap:conclusao} apresenta a conclusão, o alcance dos objetivos e
+as possibilidades de continuidade. Após as referências, o
+Apêndice~\ref{ape:manual_usuario} (p.~\pageref{ape:manual_usuario}) apresenta o
+manual do usuário, e o Apêndice~\ref{ape:manual_tecnico}
+(p.~\pageref{ape:manual_tecnico}) reúne as instruções de preparação das
+ferramentas, compilação, interface de funções externas (FFI, do inglês
+\textit{Foreign Function Interface}) e verificação, além de registrar o commit da
+versão final do repositório e o resumo criptográfico do APK analisado neste
+trabalho. Os
+Apêndices~\ref{ape:formulario} e~\ref{ape:consentimento} reproduzem o formulário
+aplicado e o texto de consentimento.
 
 \chapter{Fundamentação Teórica}
 \label{cap:fundamentacao}
@@ -464,10 +498,11 @@ próprias do Luminthor ficam no Capítulo~\ref{cap:desenvolvimento}.
 
 A aprendizagem de programação é objeto de estudos sobre aprovação e dificuldades
 iniciais. Bennedsen e Caspersen (2007) e Watson e Li (2014) documentam resultados
-de diferentes instituições, com variação entre os contextos investigados
-\citeTaxas. Esses levantamentos justificam examinar as
-condições de aprendizagem, mas não identificam a programação como o principal
-fator de reprovação dos primeiros anos de todos os cursos de computação.
+de diferentes instituições, com variação entre os contextos investigados.
+Os levantamentos registram aprovação agregada próxima de dois terços nos
+contextos analisados e distinguem reprovação, abandono e ausência no exame.
+Esses resultados motivam investigar as condições de aprendizagem e a variação
+entre instituições.
 \subsection{Teoria da carga cognitiva e o ensino de algoritmos}
 
 A Teoria da Carga Cognitiva (\textit{Cognitive Load Theory}) tem como uma de suas
@@ -475,17 +510,17 @@ referências a formulação de \textSweller. Nesse estudo, o autor discute a cap
 limitada de processamento e como o esforço de resolução de problemas pode competir com
 os recursos necessários à aquisição de esquemas e à aprendizagem.
 
-Para a discussão das interfaces educacionais, adota-se a formulação clássica de
+Na discussão das interfaces educacionais, adota-se a formulação de
 Sweller, van Merriënboer e Paas (1998), que distingue: (1)~carga intrínseca, relacionada
 à complexidade do conteúdo e à interação entre seus elementos; (2)~carga extrínseca,
 associada à forma de apresentação e a atividades desnecessárias à aprendizagem; e
-(3)~carga relevante (\textit{germane load}), associada ao esforço dedicado à construção de esquemas \citeCarga.
+(3)~carga relevante (\textit{germane load}), ligada ao esforço de construir~esquemas.
 
 \begin{figure}[htb]
 \centering
 \legenda[fig:carga-cognitiva-programacao]{Componentes da formulação clássica da carga cognitiva}
 \input{figuras/carga-cognitiva}
-\fonte{O autor (2026).}
+\fonte{O autor (2026), com base em Sweller, van Merriënboer e Paas (1998).}
 \end{figure}
 
 A Figura~\ref{fig:carga-cognitiva-programacao} organiza os componentes da formulação
@@ -496,11 +531,9 @@ uma IDE orienta hipóteses de desenho, cuja avaliação depende de dados especí
 Nesse enquadramento, a tradução dos diagnósticos e das explicações pode ser
 considerada uma hipótese de projeto para evitar uma tarefa adicional de tradução
 durante a investigação do erro. A escolha do idioma das mensagens é distinta da
-escolha das palavras reservadas da linguagem. A aplicação dessa distinção e a
-intenção de familiarização com convenções de outras linguagens são discutidas
-na Seção~\ref{sec:idioma_lumi}, sem medida de redução de carga cognitiva.
+escolha das palavras reservadas da linguagem. A Seção~\ref{sec:idioma_programacao} apresenta as evidências relativas a essas
+dimensões, sem pressupor uma redução mensurada da carga cognitiva.
 
-\paragraph*{Exemplos resolvidos e sequenciamento}
 Sweller e Cooper (1985) investigaram, em aprendizagem de álgebra, o estudo de
 exemplos resolvidos em comparação com a resolução convencional de problemas.
 Os resultados sustentam considerar exemplos que tornem visíveis as etapas da
@@ -513,18 +546,18 @@ O sequenciamento deve explicitar o conceito introduzido e o conhecimento já
 necessário.  Esse referencial orienta a análise de
 trilhas de aulas e de sua articulação com a prática.
 
-\subsection{\textit{Misconceptions} e Erros Conceituais Típicos}
+\subsection{Equívocos conceituais típicos}
 
 Qian e Lehman (2017) organizam as dificuldades em conhecimentos sintáticos,
 conceituais e estratégicos. Identificar uma concepção equivocada exige examinar a compreensão que o estudante manifesta sobre a execução, além do erro no código. A revisão relaciona essas dificuldades a conhecimentos prévios,
-modelos mentais, linguagem e estratégias \citeQian.
+modelos mentais, linguagem e estratégias.
 
-Os quatro exemplos adotados neste trabalho têm os seguintes fundamentos:
+Entre os equívocos conceituais documentados na literatura, destacam-se:
 \begin{alineas}
-    \item Supor que a atribuição armazena a expressão ainda não avaliada: catálogo de Sorva (2012, p.~360, item~15);
-    \item Confundir atribuição e comparação: Qian e Lehman (2017, seção~3.2) descrevem a troca de \texttt{==} por \texttt{=} em Java;
-    \item Confundir a visibilidade de variáveis locais e globais: Qian e Lehman (2017, seção~3.3) discutem dificuldades de escopo;
-    \item Presumir que toda variável recebe um valor inicial padrão: Sorva (2012, p.~359, item~10). A validade dessa suposição depende da linguagem e do contexto da declaração.
+    \item supor que a atribuição armazena a expressão ainda não avaliada: catálogo de Sorva (2012, p.~360, item~15);
+    \item confundir atribuição e comparação: Qian e Lehman (2017, seção~3.2) descrevem a troca de \texttt{==} por \texttt{=} em Java;
+    \item confundir a visibilidade de variáveis locais e globais: Qian e Lehman (2017, seção~3.3) discutem dificuldades de escopo;
+    \item presumir que toda variável recebe um valor inicial padrão: Sorva (2012, p.~359, item~10). A validade dessa suposição depende da linguagem e do contexto da declaração.
 \end{alineas}
 
 O catálogo reúne resultados de pesquisas anteriores, não uma frequência universal
@@ -541,33 +574,61 @@ Figura~\ref{fig:fluxo-resposta-erro} é uma organização visual do autor basead
 \centering
 \legenda[fig:fluxo-resposta-erro]{Organização conceitual da resposta a uma mensagem de erro}
 \input{figuras/fluxo-resposta-erro}
-\fonte{O autor (2026).}
+\fonte{O autor (2026), com base em Marceau, Fisler e Krishnamurthi (2011a).}
 \end{figure}
-\subsection{Taxas de reprovação e o cenário brasileiro}
+\subsection{Idioma das mensagens, da sintaxe e da interface}
+\label{sec:idioma_programacao}
+
+O idioma de um ambiente de programação envolve dimensões distintas: as mensagens
+que explicam erros, as palavras reservadas que compõem a sintaxe e os rótulos dos
+controles da interface. Traduzir uma dessas dimensões não implica traduzir as demais.
+
+Guo (2018) analisa 840 respostas de aprendizes não nativos em inglês, de 86 países,
+e identifica barreiras na leitura de materiais, na comunicação técnica, na leitura e
+escrita de código e no aprendizado simultâneo do inglês e da programação. O estudo sustenta o cuidado com a linguagem das explicações.
+
+Dasgupta e Hill (2017) observam, com dados longitudinais de mais de 15 mil usuários
+do Scratch em cinco países, uma associação entre o uso de palavras e ambiente
+localizados e o crescimento mais rápido do repertório de blocos utilizados. Os
+próprios autores ressalvam que o efeito estimado é pequeno e que o desenho
+observacional descreve correlação, não causalidade; ele também não separa a tradução
+da linguagem da tradução da interface. Os resultados favorecem considerar a localização também da
+sintaxe, em vez de presumir vantagem universal do inglês.
+
+Hermans (2020) apresenta a Hedy, cuja sintaxe aumenta gradualmente de complexidade
+em direção ao Python. Essa proposta oferece uma referência de transição entre uma
+notação inicial simplificada e uma linguagem de uso geral. O artigo não compara
+palavras reservadas em idiomas diferentes nem demonstra que conservar o inglês seja
+necessário à transferência. Ao contrário, a autora aponta a possibilidade de localizar
+as palavras reservadas nos níveis iniciais e convertê-las gradualmente para o inglês,
+e relata que \texttt{for} se mostrou confuso para iniciantes não nativos em inglês,
+razão pela qual a primeira forma de repetição da Hedy usa \texttt{repeat}.
+
+\subsection{Taxas de aprovação e não aprovação}
 
 Bennedsen e Caspersen (2007) apresentam aprovação agregada de 67\%, cujo complemento
-é 33\% de não aprovação. O estudo distingue reprovação, abandono e não comparecimento ao exame, e esse complemento reúne as três situações \citeBennedsen. Watson e Li (2014) encontraram aprovação média de
-67,7\% em 161 turmas de 51 instituições, em 15 países \citeWatson.
+é 33\% de não aprovação. O estudo distingue reprovação, abandono e não comparecimento ao exame, e esse complemento reúne as três situações. Watson e Li (2014) encontraram aprovação média de
+67,7\% em 161 turmas de 51 instituições, em 15 países.
 
-Na atualização publicada em 2019, com 170 respondentes, Bennedsen e Caspersen
+Na atualização do levantamento, com 170 respondentes, Bennedsen e Caspersen (2019)
 registram aprovação agregada de 72\% e, portanto, taxa média de não aprovação de
 28\% em 2017, calculada com as mesmas categorias de abandono, ausência no exame e
-reprovação. Comparada às taxas de 42\% a 50\% de reprovação em álgebra
-universitária nos Estados Unidos, os autores consideram que essa taxa não parece
-alarmante \citeBennedsenAtualizado.
+reprovação. Os autores consideram que a taxa de 28\% não parece alarmante
+quando comparada às taxas de 42\% a 50\% de reprovação em álgebra
+universitária nos Estados Unidos.
 
- No contexto brasileiro,
-o Portugol Studio é uma alternativa didática documentada, com linguagem em
-português, mensagens e recursos de depuração \citeNoschang. Sua relação com
-ambientes móveis será discutida na comparação dos trabalhos relacionados.
 % -------------------------------------------------------------------------------------------------
 \section{A Barreira Socioeconômica e o \textit{Mobile Learning}}
 % -------------------------------------------------------------------------------------------------
 
-\subsection{O contexto de exclusão digital no brasil}
+Esta seção relaciona os indicadores de acesso a equipamentos no Brasil às
+possibilidades e às restrições de estudar programação por dispositivos móveis.
+
+\subsection{O contexto de exclusão digital no Brasil}
 \label{sec:acesso_equipamentos}
 
-A PNAD Contínua TIC 2023 distingue a existência de equipamentos nos domicílios
+A Pesquisa Nacional por Amostra de Domicílios (PNAD) Contínua, no módulo de
+tecnologias da informação e comunicação (TIC) de 2023, distingue a existência de equipamentos nos domicílios
 dos meios utilizados pelas pessoas para acessar a internet. Entre as pessoas de
 dez anos ou mais que acessaram a internet, os percentuais foram 98,8\% para celular,
 49,8\% para televisão, 34,2\% para microcomputador e 7,6\% para tablet. Uma pessoa
@@ -593,28 +654,33 @@ equipamento, sem distribuição por faixa de renda.
 
 Meirelles (2025) registra 272 milhões de \textit{smartphones}, cerca de 1,3 por
 habitante, e 230 milhões de computadores, cerca de 1,1 por habitante; estes últimos
-incluem desktops, notebooks e tablets \citeFgv. O argumento de acesso deste trabalho combina indicadores domiciliares e de uso. Programar em um celular, contudo, envolve restrições específicas: telas
-menores reduzem a área simultânea de leitura do código, teclados virtuais dificultam a digitação
-de símbolos recorrentes em linguagens textuais, o armazenamento disponível pode limitar a
-instalação de ferramentas pesadas, o desempenho do processador e da memória de acesso aleatório (RAM, do inglês \textit{Random Access Memory}) influencia a
-fluidez da compilação e a conectividade pode ser instável ou insuficiente para ambientes
-dependentes de servidores externos. Além disso, a ergonomia de uso prolongado em telas sensíveis
-ao toque exige interfaces mais compactas, comandos de edição simplificados e retorno visual
-objetivo. Assim, o argumento deste trabalho não é que todo celular substitui plenamente um
-computador, mas que um ambiente didático projetado especificamente para dispositivos móveis pode
-reduzir parte dessas barreiras ao oferecer sintaxe controlada, execução local, interface compacta,
-persistência automática, diagnósticos formativos e menor dependência de conectividade.
+incluem desktops, notebooks e tablets. A análise de acesso combina indicadores
+domiciliares e de uso, cujos denominadores precisam ser distinguidos.
 
-O Gráfico~\ref{graf:dispositivos-acesso-2023} apresenta os quatro meios de acesso,
-com o mesmo denominador para cada percentual.
+Projetar a edição no telefone exige considerar o toque, a seleção de símbolos e
+a área disponível para código e resultados, como discutido por Tillmann et al.
+(2011). Neste trabalho, armazenamento, memória de acesso aleatório (RAM, do inglês
+\textit{Random Access Memory}) e dependência de rede também são tratados como
+restrições de projeto a verificar na versão distribuída, e não como propriedades
+uniformes de todos os aparelhos.
+
+Essas condições motivam investigar um ambiente com execução local, interface
+compacta, persistência automática e diagnósticos em português. A viabilidade de
+uso depende do aparelho e das tarefas; a presença do telefone, por si só, não
+assegura condições adequadas de prática.
+
+O Gráfico~\ref{graf:dispositivos-acesso-2023} compara os quatro meios com o mesmo
+denominador. O celular apresenta o maior percentual (98,8\%) e o tablet, o menor
+(7,6\%). O uso de microcomputador (34,2\%) fica 64,6 pontos percentuais abaixo do
+celular, o que dimensiona a diferença entre os dois meios de acesso.
 
 \begin{grafico}[htbp]
     \legenda[graf:dispositivos-acesso-2023]{Meios de acesso à internet utilizados pelas pessoas de 10 anos ou mais que acessaram a internet — Brasil, 2023}
     \input{figuras/meios-acesso-internet-2023}
-    \fonte{O autor (2026).}
+    \fonte{O autor (2026), com base em IBGE (2024, p.~10--11).}
 \end{grafico}
 
-\subsection{Fundamentos do \textit{Mobile Learning}}
+\subsection{Fundamentos do \textit{mobile learning}}
 
 O \textit{Mobile Learning} (m-\textit{learning}) pode ser definido como qualquer forma de
 aprendizagem mediada por um dispositivo móvel, caracterizada pela portabilidade, conectividade,
@@ -623,13 +689,12 @@ que pressupõe o uso de computadores pessoais em locais fixos, o m-\textit{learn
 a aprendizagem pode favorecer práticas de estudo em diferentes contextos cotidianos, adaptando-se
 às condições e ao ritmo do aprendiz.
 
-Revisões sistemáticas da literatura demonstram que ferramentas móveis aplicadas ao ensino de
-lógica afetam positivamente o engajamento e a motivação dos estudantes \citeCoelho. O
-modelo de aprendizagem ubíqua (\textit{ubiquitous learning}), derivado do m-\textit{learning},
-propõe ainda que o dispositivo móvel deve suportar a aprendizagem contínua, integrando-se
-naturalmente ao cotidiano do aluno. Esse modelo é especialmente relevante no contexto deste
-trabalho, pois um estudante sem computador pode ampliar suas oportunidades de prática quando
-dispõe de uma ferramenta que funcione no equipamento já presente em sua rotina.
+A revisão sistemática de Coelho, Marques e Oliveira (2023) indica resultados
+favoráveis de engajamento e motivação nas ferramentas móveis investigadas.
+A diversidade das intervenções e das medidas exige examinar cada contexto.
+Para estudantes que dispõem de telefone, a portabilidade pode ampliar as
+oportunidades de prática, desde que a ferramenta e as atividades sejam
+compatíveis com as condições de uso.
 
 \section{Arquitetura de Compiladores}
 % -------------------------------------------------------------------------------------------------
@@ -639,7 +704,7 @@ representações intermediárias, conforme a arquitetura descrita por \textAho.
 
 \subsection{Visão geral e fases de compilação}
 
-Do ponto de vista da Engenharia de \textit{Software}, o projeto clássico de um compilador
+Na teoria de compiladores, o projeto clássico de um compilador
 divide-se em duas grandes etapas: a fase de análise (\textit{front-end}) e a fase de síntese
 (\textit{back-end}). A fase de análise é responsável por ler o código-fonte, verificar sua
 conformidade com as regras da linguagem e construir uma representação interna estruturada do
@@ -656,8 +721,16 @@ categoria atribuída ao lexema e seus atributos, quando necessários \citeAho.
 
 Um token é representado por um par \texttt{(tipo, valor)}. Por exemplo, no código
 \texttt{x = 10 + y}, os tokens produzidos seriam:
-\texttt{(IDENTIFICADOR, "x")}, \texttt{(ATRIBUIÇÃO, "=")},
-\texttt{(INTEIRO, "10")}, \texttt{(SOMA, "+")}, \texttt{(IDENTIFICADOR, "y")}.
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Tipo} & \textbf{Valor} \\
+\texttt{IDENTIFICADOR} & \texttt{"x"} \\
+\texttt{ATRIBUIÇÃO} & \texttt{"="} \\
+\texttt{INTEIRO} & \texttt{"10"} \\
+\texttt{SOMA} & \texttt{"+"} \\
+\texttt{IDENTIFICADOR} & \texttt{"y"} \\
+\end{tabular}
+\end{center}
 Espaços em branco, comentários e quebras de linha são normalmente descartados pelo
 \textit{lexer}, pois não carregam significado semântico para a maioria das linguagens.
 
@@ -671,8 +744,8 @@ a partir de sua execução ou implementação.
 \subsection{Análise sintática e gramáticas livres de contexto}
 
 A análise sintática — também denominada \textit{parsing} — é a segunda fase do
-\textit{front-end}. O analisador sintático (\textit{parser}) recebe o sequência de
-tokens produzido pelo \textit{lexer} e verifica se a sequência de tokens obedece às regras
+\textit{front-end}. O analisador sintático (\textit{parser}) recebe a sequência de
+tokens produzida pelo \textit{lexer} e verifica se a sequência de tokens obedece às regras
 gramaticais da linguagem. O formalismo utilizado para especificar a sintaxe de linguagens de
 programação é a Gramática Livre de Contexto (GLC), também representada na
 notação BNF (\textit{Backus-Naur Form}) ou EBNF (\textit{Extended
@@ -692,7 +765,6 @@ abordagem \textit{top-down} que permite mapear regras de produção em procedime
 recursivos no analisador sintático \citeAho. A implementação concreta depende da
 gramática e dos critérios de reconhecimento e recuperação de erros.
 
-\paragraph*{Classes LL, antecipação e ambiguidade}
 Na análise LL, a entrada é lida da esquerda para a direita e a derivação produzida
 é a mais à esquerda; em LL($k$), até $k$ tokens de antecipação
 (\textit{lookahead}) orientam a escolha de uma produção.  Recursão à esquerda, alternativas com
@@ -705,12 +777,9 @@ estrutura pretendida das expressões. Já a recuperação em modo pânico descar
 tokens até um ponto de sincronização, como um delimitador ou início de comando.
 A recuperação permite relatar erros adicionais, que podem ser consequências da primeira falha \citeAho.
 
-Louden (2004) e Cooper e Torczon (2012) são referências complementares para a
-organização de analisadores e representações intermediárias.
+\subsection{Árvore sintática abstrata (AST)}
 
-\subsection{Árvore sintática abstrata (ast)}
-
-A Árvore Sintática Abstrata (AST, do inglês \textit{Abstract Syntax Tree}) é a estrutura
+A AST é a estrutura
 central produzida pelo \textit{parser} e utilizada em todas as fases subsequentes do compilador.
 Trata-se de uma representação em árvore do código-fonte que captura sua estrutura hierárquica
 e seu significado semântico, eliminando detalhes sintáticos irrelevantes como parênteses,
@@ -745,8 +814,19 @@ antes do uso, a compatibilidade de tipos em expressões e atribuições, a corre
 argumentos em chamadas de procedimentos e a detecção de variáveis utilizadas sem inicialização
 \citeAho.
 
-Uma tabela de símbolos associa identificadores a informações necessárias à análise do
-programa.
+Uma tabela de símbolos associa cada identificador às informações necessárias
+à análise, como tipo, categoria, localização da declaração e condição de
+inicialização. Em uma atribuição, por exemplo, a consulta permite verificar se o
+nome foi declarado, se pode ser alterado e se o valor é compatível com o tipo
+esperado \citeAho.
+
+O gerenciamento de escopos delimita quais declarações estão visíveis em cada
+trecho. Ao entrar em um bloco, o analisador pode criar um ambiente associado ao
+anterior; ao sair, deixa de consultar as declarações locais. A busca começa no
+escopo pertinente e segue as regras da linguagem. Se um nome local coincide com
+um nome externo, ocorre sombreamento: a declaração mais próxima determina a
+associação utilizada. A tabela e as regras de busca, em conjunto, sustentam a
+verificação de usos fora de escopo \citeAho.
 
 % ====================================================
 % SUGESTÃO DE IMAGEM 9:
@@ -770,11 +850,14 @@ instruções consumidas por uma máquina virtual. A escolha afeta a representaç
 executada, a complexidade do motor e a forma de associar a execução ao código-fonte.
 
 A caminhada na árvore permite conservar proximidade com as construções da
-linguagem. O bytecode introduz outra representação e pode favorecer uma execução
+linguagem. O \textit{bytecode} introduz outra representação e pode favorecer uma execução
 mais compacta. A escolha entre as alternativas depende dos programas, dos recursos do aparelho e dos estados que se pretende apresentar \citeNystrom.
 
 \section{A Engenharia do Tratamento de Erros Pedagógicos}
 % -------------------------------------------------------------------------------------------------
+
+Esta seção reúne estudos sobre a compreensão de diagnósticos, distingue classes
+de erro e apresenta critérios para formular mensagens voltadas a iniciantes.
 
 \subsection{Mensagens de erro para iniciantes}
 O levantamento de Becker et al. (2019) reúne pesquisas sobre mensagens em
@@ -807,10 +890,10 @@ Os erros em linguagens de programação podem ser classificados segundo o moment
 detectados e sua natureza:
 
 \begin{alineas}
-    \item Erros léxicos: ocorrem durante a análise léxica e envolvem caracteres ou sequências de caracteres não pertencentes ao alfabeto da linguagem. Exemplo: uso do símbolo \texttt{@} fora de um contexto previsto pela gramática;
-    \item Erros sintáticos: detectados durante o \textit{parsing}, decorrem da violação das regras gramaticais da linguagem. Exemplo: ausência de fechamento de chaves em uma estrutura condicional;
-    \item Erros semânticos: identificados na fase semântica, representam violações de regras de significado. Exemplo: somar uma variável do tipo \texttt{string} com um número sem conversão prevista;
-    \item Erros em tempo de execução: manifestam-se durante a interpretação do código. Exemplo: divisão por zero ou limite máximo de passos atingido em um laço.
+    \item erros léxicos: ocorrem durante a análise léxica e envolvem caracteres ou sequências de caracteres não pertencentes ao alfabeto da linguagem. Exemplo: uso do símbolo \texttt{@} fora de um contexto previsto pela gramática;
+    \item erros sintáticos: detectados durante o \textit{parsing}, decorrem da violação das regras gramaticais da linguagem. Exemplo: ausência de fechamento de chaves em uma estrutura condicional;
+    \item erros semânticos: identificados na fase semântica, representam violações de regras de significado. Exemplo: somar uma variável do tipo \texttt{string} com um número sem conversão prevista;
+    \item erros em tempo de execução: manifestam-se durante a interpretação do código. Exemplo: divisão por zero ou limite máximo de passos atingido em um laço.
 \end{alineas}
 
 Pesquisas sobre mensagens de programação documentam dificuldades de interpretação
@@ -827,48 +910,42 @@ Becker et al. (2019) e na descrição do Portugol Studio por Noschang et al. (20
 Não correspondem a uma lista prescrita por um único desses trabalhos:
 
 \begin{alineas}
-    \item Localização: indicar onde a falha foi detectada e distinguir essa posição do local em que a correção deve ocorrer;
-    \item Explicação: informar a condição que foi violada, utilizando vocabulário compatível com o conteúdo introdutório;
-    \item Contexto: relacionar a mensagem ao trecho do programa e aos símbolos conhecidos, sem afirmar que o sistema conhece a intenção do estudante;
-    \item Sugestão delimitada: apresentar possibilidades baseadas em condições verificáveis, como a semelhança entre nomes declarados, sem substituir automaticamente o programa;
-    \item Mensagens em português: redigir os diagnósticos e as explicações em português, distinguindo esse critério do idioma das palavras reservadas e dos rótulos da interface (Seção~\ref{sec:idioma_lumi}).
+    \item localização: indicar onde a falha foi detectada e distinguir essa posição do local em que a correção deve ocorrer;
+    \item explicação: informar a condição que foi violada, utilizando vocabulário compatível com o conteúdo introdutório;
+    \item contexto: relacionar a mensagem ao trecho do programa e aos símbolos conhecidos, sem afirmar que o sistema conhece a intenção do estudante;
+    \item sugestão delimitada: apresentar possibilidades baseadas em condições verificáveis, como a semelhança entre nomes declarados, sem substituir automaticamente o programa;
+    \item mensagens em português: redigir os diagnósticos e as explicações em português, distinguindo esse critério do idioma das palavras reservadas e dos rótulos da interface (Seção~\ref{sec:idioma_programacao}).
 \end{alineas}
 
 Há uma tensão entre o quarto princípio e a recomendação de Marceau, Fisler e
 Krishnamurthi (2011b, seção~7), de que mensagens não proponham soluções: uma
 correção plausível pode conduzir o estudante a uma edição inadequada \citeMarceauOnward.
 
-\paragraph*{Semelhança entre nomes e sugestões}
 A distância de edição relaciona a proximidade entre sequências às operações
 necessárias para transformá-las. O trabalho de Levenshtein (1966) trata de
 inserções, remoções e alterações de símbolos no contexto de códigos. Em uma aplicação a identificadores, a proximidade textual seleciona candidatos para uma sugestão. A regra de comparação e seus limites devem ser
 explicitados no desenvolvimento.
 
-\subsection{O Padrão Visitante (\textit{Visitor Pattern}) na AST}
-
-O Padrão de Projeto Visitante (\textit{Visitor Pattern}) permite separar operações
-de processamento da estrutura sobre a qual elas atuam \citeGamma. Ao organizar
-operações sobre uma árvore, essa separação permite acrescentar análises sem
-concentrá-las nas classes que representam os nós. A correspondência entre esse
-padrão e uma implementação concreta deve distinguir o conceito arquitetural dos
-mecanismos da linguagem utilizada.
-
 \section{Tecnologias e Programação em Dispositivos Móveis}
 % -------------------------------------------------------------------------------------------------
+
+As tecnologias são discutidas por suas responsabilidades: execução no aparelho,
+interação por toque, integração entre linguagens, gerenciamento de estado e
+persistência local.
 
 \subsection{Arquitetura de plataformas móveis}
 
 O funcionamento local de um ambiente depende das características do aparelho
 e do aplicativo distribuído. Versão do sistema, memória e armazenamento são
 dimensões que precisam ser identificadas na compilação avaliada e por medições
-reproduzíveis. 
+reproduzíveis.
 
 A documentação \textit{Flutter architectural overview} distingue a compilação
 antecipada do Dart em versões móveis de produção dos mecanismos usados durante o
 desenvolvimento. O aplicativo reúne o código da interface e o motor de renderização;
 isso não significa que um programa escrito pelo estudante seja compilado para
 código de máquina. O guia também descreve a integração com bibliotecas nativas
-por interfaces de funções estrangeiras (Flutter, s.d.).
+por interfaces de funções externas (Flutter, s.d.).
 
 \subsection{Abordagens de execução: local versus distribuída}
 
@@ -891,13 +968,13 @@ de um computador.
 
 Teclado virtual, seleção de símbolos e espaço disponível para código e estado
 de execução compõem o contexto de uso de um editor móvel. Recursos como atalhos,
-seleção contextual e painéis precisam ser examinados em tarefas reais. 
+seleção contextual e painéis precisam ser examinados em tarefas reais.
 
 \subsection{Rust, FFI e geração de ligações}
 Klabnik, Nichols e Krycho (2026) apresentam propriedade e empréstimos como
 mecanismos centrais do Rust para controlar o acesso à memória. Essas garantias
 não dispensam o cuidado nas fronteiras com outras linguagens. Uma interface de
-funções estrangeiras (FFI) estabelece como código de diferentes ambientes
+funções externas (FFI) estabelece como código de diferentes ambientes
 compartilha chamadas e dados.
 
 O \texttt{flutter\_rust\_bridge} gera ligações (\textit{bindings}) entre Rust e
@@ -923,11 +1000,12 @@ armazenamento local de chave e valor organizado em caixas. Gerenciar estado em
 memória e preservar dados entre sessões são operações distintas
 (Riverpod, s.d.; Hive, s.d.).
 
-As fontes eletrônicas destas tecnologias foram consultadas em 15 de novembro
-de 2026. As versões resolvidas no projeto são apresentadas no desenvolvimento.
-
 \section{Visualização de Programas e Máquina Nocional}
 \label{sec:visualizacao_programas}
+
+A visualização de programas torna explícitas relações entre instruções e estados
+de execução. A seção apresenta o modelo explicado ao aprendiz e as formas de
+envolvê-lo na inspeção desses estados.
 
 \subsection{Estado de execução e teste de mesa}
 Sorva (2013) discute a máquina nocional como uma representação abstrata do
@@ -936,8 +1014,9 @@ funcionamento que o aprendiz precisa compreender, em um nível adequado à
 linguagem e ao conteúdo ensinado. Variáveis, escopos e chamadas podem ser
 explicados sem reproduzir todos os detalhes físicos da máquina.
 
-No teste de mesa, acompanha-se manualmente a execução de um programa e registra-se
-a evolução de seus valores e saídas. Um depurador pode tornar esse acompanhamento
+Neste trabalho, denomina-se teste de mesa o acompanhamento manual da execução de um programa com registro
+da evolução de seus valores e saídas. Essa definição operacional se articula à
+explicitação da máquina nocional discutida por Sorva (2013). Um depurador pode tornar esse acompanhamento
 observável, mas a atividade didática também envolve prever o próximo estado,
 explicar a mudança e comparar previsão e execução. Neste trabalho, esse
 encadeamento orienta a discussão do recurso de rastro navegável.
@@ -946,7 +1025,7 @@ encadeamento orienta a discussão do recurso de rastro navegável.
 Sorva, Karavirta e Malmi (2013) revisam sistemas genéricos de visualização de
 programas e suas avaliações. A discussão destaca a importância do envolvimento
 do aprendiz: observar uma animação, responder a uma previsão e produzir uma
-explicação são formas diferentes de participação. 
+explicação são formas diferentes de participação.
 
 Guo (2013) apresenta o Online Python Tutor, com visualização da execução e de
 estruturas de memória. O trabalho oferece uma referência de representação de
@@ -962,6 +1041,10 @@ são discutidas nos capítulos seguintes.
 \section{Avaliação de Usabilidade}
 \label{sec:fundamentos_usabilidade}
 
+Esta seção distingue dimensões de usabilidade, instrumentos de percepção e
+alcance amostral, fornecendo critérios para interpretar avaliações de ferramentas
+educacionais.
+
 \subsection{Eficácia, eficiência e satisfação}
 A norma da Organização Internacional de Normalização (ISO, do inglês
 \textit{International Organization for Standardization}) 9241-11:2018 relaciona a usabilidade à obtenção de objetivos por usuários
@@ -976,7 +1059,7 @@ observação de tarefas pode documentar ações e dificuldades, enquanto um
 questionário registra respostas do participante. Essas fontes de evidência
 podem ser combinadas, sem tratar percepção declarada como execução observada.
 
-\subsection{Questionários e system usability scale}
+\subsection{Questionários e \textit{System Usability Scale}}
 Brooke (1996) apresenta a escala de usabilidade do sistema (SUS, do inglês \textit{System Usability Scale}), composta por
 dez itens e um procedimento próprio de pontuação. A escala alterna enunciados
 com orientação positiva e negativa e produz um escore global de usabilidade
@@ -1000,30 +1083,30 @@ a justificativa. A regra informal de poucos usuários refere-se a testes formati
 \section{Síntese da Fundamentação Teórica}
 
 Os fundamentos discutidos relacionam as dificuldades da aprendizagem inicial,
-as condições de acesso aos equipamentos e as formas de apresentação das
-informações em um ambiente de programação. A teoria de compiladores fornece as
-representações e as etapas de análise; a discussão de mensagens orienta a
-localização e a explicação dos erros; os modelos de execução móvel distinguem as
-dependências de rede e de recursos locais. A visualização de programas explicita
-o estado da máquina nocional, enquanto o referencial de usabilidade distingue
-o resultado das tarefas, os recursos empregados e a percepção do usuário.
-
-Essas dimensões orientam a análise das ferramentas no
-Capítulo~\ref{cap:trabalhos_relacionados}. A especificação da Lumi, os componentes
-do aplicativo e as escolhas de implementação são apresentados no
-Capítulo~\ref{cap:desenvolvimento}.
+o acesso aos equipamentos e a apresentação das informações em um ambiente de
+programação. A teoria de compiladores fornece as representações e as etapas de
+análise; a discussão de mensagens orienta a localização e a explicação dos erros;
+os modelos de execução móvel distinguem as dependências de rede e de recursos
+locais. A visualização de programas explicita o estado da máquina nocional, e o
+referencial de usabilidade distingue resultado das tarefas, recursos empregados e
+percepção do usuário. Essas dimensões orientam a análise das ferramentas no
+Capítulo~\ref{cap:trabalhos_relacionados}.
 
 \chapter{Trabalhos Relacionados}
 \label{cap:trabalhos_relacionados}
 
-Este capítulo apresenta e analisa criticamente os principais trabalhos da literatura que mais
-se aproximam da proposta desta pesquisa. Os trabalhos são discutidos em dois grupos: (1)~IDEs
+Este capítulo apresenta trabalhos selecionados por sua relação com a proposta
+desta pesquisa e compara os recursos descritos nas fontes consultadas. Os trabalhos são discutidos em dois grupos: (1)~IDEs
 e compiladores com foco pedagógico para ambientes desktop; e (2)~ferramentas de programação
-para dispositivos móveis. Ao final, é apresentada uma análise comparativa que evidencia como
-o presente trabalho se distingue e contribui em relação ao estado da arte.
+para dispositivos móveis. Ao final, é apresentada uma comparação documental que delimita a integração de recursos desenvolvida
+no Luminthor e os limites das informações disponíveis.
 
 \section{IDEs e Compiladores Pedagógicos para Desktop}
 % -------------------------------------------------------------------------------------------------
+
+As ferramentas desta seção oferecem referências de sintaxe didática, diagnóstico
+e observação da execução em computadores. A comparação considera as
+distribuições e os recursos identificados em cada fonte.
 
 \subsection{Portugol Studio}
 
@@ -1038,10 +1121,10 @@ destinada a iniciantes e mensagens associadas às análises do programa. Esses
 recursos constituem referências de projeto para o Luminthor \citeNoschang.
 A descrição das funcionalidades não é tomada como demonstração experimental
 de superioridade pedagógica de mensagens baseadas em AST.
-As principais limitações do Portugol Studio em relação ao presente trabalho são: (a)~ausência
-de versão nativa para dispositivos móveis; (b)~dependência de ambiente desktop com Java
-instalado; (c)~menor aderência ao cenário de estudantes que possuem apenas \textit{smartphone}
-como dispositivo de estudo.
+A distribuição considerada é destinada a computadores e não oferece uma versão
+Android nativa. Esse recorte limita seu uso no cenário de estudantes que dispõem
+apenas de \textit{smartphone}; não se presume que o usuário precise instalar
+separadamente uma máquina virtual Java.
 
 \subsection{VisuAlg, Python Tutor e Thonny}
 O VisuAlg 3.0 é apresentado por Nicolodi como um ambiente para Windows com
@@ -1074,6 +1157,10 @@ diagnósticos e observação da execução \citeAlgaraibeh.
 \section{IDEs e Compiladores para Dispositivos Móveis}
 % -------------------------------------------------------------------------------------------------
 
+As alternativas móveis diferem quanto à edição textual, à execução local ou
+remota e à integração de conteúdo didático. As descrições a seguir preservam
+essas diferenças antes da síntese comparativa.
+
 \subsection{Portugol Mobile}
 O Portugol Mobile, de Erick Leonardo Weil, é uma implementação independente
 inspirada na linguagem do Portugol Studio. A descrição na Google Play informa
@@ -1085,7 +1172,8 @@ O README do projeto documenta edição textual, execução no navegador e execu�
 passo a passo. O mesmo documento mantém a inspeção de variáveis entre os itens a desenvolver (Weil, s.d.).
 
 \subsection{Portugol WebStudio}
-O artigo de Silva, Silva e Soussa (2022) descreve o Portugol WebStudio e a
+O artigo de Douglas Gadelha Souza Silva, Danilo Gadelha Souza Silva e
+Márcio Renê Brandão Soussa (2022) descreve o Portugol WebStudio e a
 mudança de execução em servidor para transpilação de Portugol a JavaScript,
 executado localmente no navegador (p.~19). A ferramenta pode ser acessada por
 diferentes dispositivos, incluindo smartphones. Localidade do processamento e
@@ -1107,10 +1195,11 @@ Os exemplos disponíveis no aplicativo não estão organizados como uma trilha s
 
 O Sololearn reúne cursos interativos e um editor para praticar código. A documentação pública o caracteriza como plataforma de estudo e prática (Sololearn, s.d.).
 
-\subsection{Ubi-C: ide ubíqua para C em dispositivos móveis}
+\subsection{Ubi-C: IDE ubíqua para C em dispositivos móveis}
 
 \textLiang apresentam o Ubi-C, um ambiente para programação em C em Android,
-com processamento local baseado em Clang e na infraestrutura de compiladores LLVM. O trabalho documenta uma
+com processamento local baseado em Clang e na infraestrutura de compiladores do
+projeto LLVM. LLVM é o nome próprio do projeto. O trabalho documenta uma
 alternativa à compilação remota \citeLiang.
 
 A linguagem C e a infraestrutura de compilação diferem da linguagem didática
@@ -1170,22 +1259,17 @@ expostos ao usuário, e não apenas existir internamente no compilador.
 Trilha integrada requer uma sequência didática articulada à prática, em vez
 de uma coleção isolada de exemplos.
 
-O idioma das mensagens é separado de sua qualidade pedagógica. Por isso,
-o Ubi-C recebe uma única classificação de idioma: não confirmado nas fontes
-consultadas. O Portugol Studio é classificado como desktop, pois não foi
-identificada uma distribuição Android.
-
-\begin{landscape}
-\begin{quadro}[p]
+\begin{paisagem}
+\begin{quadro}[htb]
 \centering
 \legenda[quad:relacionados]{Comparação documental de ferramentas de programação e aprendizagem}
 \begingroup
 \footnotesize
 \setlength{\tabcolsep}{3pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabular}{|P{2.4cm}|P{2.0cm}|P{1.6cm}|P{1.5cm}|P{1.95cm}|P{1.8cm}|P{1.85cm}|P{2.1cm}|P{1.6cm}|P{1.7cm}|}
+\begin{tabular}{|P{2.6cm}|P{2.8cm}|P{1.65cm}|P{1.3cm}|P{1.9cm}|P{1.9cm}|P{1.8cm}|P{2.1cm}|P{1.3cm}|P{1.4cm}|}
 \hline
-Ferramenta & Plataforma & Execução local & Edição textual livre & Mensagens em português & Palavras reservadas em português & Depuração passo a passo & Visualização de memória & Tokens e AST & Trilha integrada \\
+\textbf{Ferramenta} & \textbf{Plataforma} & \textbf{Execução local} & \textbf{Edição textual livre} & \textbf{Mensagens em português} & \textbf{Palavras reservadas em português} & \textbf{Depuração passo a passo} & \textbf{Inspeção de memória} & \textbf{Tokens e AST} & \textbf{Trilha integrada} \\
 \hline\hline
 Portugol Studio & Desktop & S & S & S & S & S & S & NC & NC \\
 \hline
@@ -1217,12 +1301,21 @@ Luminthor & Android & S & S & S & N & S & S & S & S \\
 \hline
 \end{tabular}
 \endgroup
-\vspace{0.2cm}
-\fonte{O autor (2026).}
+\par\vspace{0.2cm}
+{\footnotesize\raggedright
+\textbf{Convenções:} S = sim; N = não; NC = não confirmado nas fontes consultadas;
+NA = não aplicável.\par
+* No Python Tutor, a classificação considera a arquitetura de serviço web
+descrita por Guo (2013), cuja execução não ocorre inteiramente no aparelho do usuário.\par}
+\fonte{O autor (2026), com base em Noschang et al. (2014), Algaraibeh, Dousay e
+Jeffery (2020), Liang, Li e Chen (2014), De Silva et al. (2013), Slany (2014),
+Neri, Dias e Gurjão (2025), Guo (2013), Silva, Silva e Soussa (2022) e nas
+documentações de Portugol Mobile, WebStudio, VisuAlg, Thonny, Pydroid 3 e Sololearn.}
 \end{quadro}
-\end{landscape}
+\end{paisagem}
 
-Portugol Mobile e WebStudio mostram que português, edição textual e processamento
+Portugol Mobile e WebStudio mostram que palavras reservadas em português,
+edição textual e processamento
 local em dispositivo móvel já são atendidos por outras soluções. A lacuna
 considerada é tecnológica e delimitada ao arranjo de recursos do artefato:
 rastro navegável com estados por escopo, exposição de tokens e AST e uma trilha
@@ -1236,7 +1329,10 @@ e no aplicativo desenvolvido.
 
 Como os diferenciais derivam da documentação das ferramentas, e não de testes
 em aparelhos, as células NC indicam ausência de confirmação documental, não
-ausência do recurso.
+ausência do recurso. O acesso ao código e aos testes do próprio Luminthor é
+mais amplo que o acesso utilizado para as demais ferramentas, o que favorece
+a confirmação de seus recursos. Essa assimetria impede interpretar a matriz
+como classificação de superioridade.
 
 \chapter{Metodologia}
 \label{cap:metodologia}
@@ -1257,14 +1353,14 @@ pesquisa bibliográfica, desenvolvimento de artefato e levantamento por question
 A classificação quanto aos objetivos e aos procedimentos técnicos segue os eixos
 discutidos por Gil (2002, cap. 4) e Wazlawick (2021). Quanto à natureza, na acepção
 de Wazlawick (2021), que distingue trabalho original e resumo de assunto, trata-se
-de trabalho original, pois apresenta um artefato novo.
+de desenvolvimento original de um artefato próprio. Essa classificação se
+refere ao trabalho de construção realizado, sem pressupor ineditismo universal
+dos recursos reunidos.
 
 O levantamento descreve as respostas obtidas, sem seleção probabilística ou
-manipulação controlada de variáveis. 
+manipulação controlada de variáveis.
 Frequências e medianas resumem a percepção registrada; os comentários ajudam a
 localizar dificuldades de uso.
-
-\subsection{Enquadramento à luz de Design Science Research}
 
 Hevner et al. (2004) relacionam a pesquisa orientada a artefatos à relevância do
 problema, à construção e à avaliação rigorosa da solução. No Luminthor, o artefato
@@ -1278,7 +1374,7 @@ projeto e desenvolvimento, demonstração, avaliação e comunicação. A identi
 e os objetivos estão no Capítulo~\ref{cap:introducao}; o projeto e o desenvolvimento,
 no Capítulo~\ref{cap:desenvolvimento}. Os programas de exemplo e as tarefas compõem
 a demonstração; os testes e o questionário fornecem evidências de avaliação no
-Capítulo~\ref{cap:resultados}; esta monografia e os manuais comunicam o artefato.
+Capítulo~\ref{cap:resultados}; este trabalho e os manuais comunicam o artefato.
 
 Os casos
 automatizados verificam os comportamentos especificados, e o levantamento descreve
@@ -1287,36 +1383,18 @@ usabilidade percebida. A Seção~\ref{sec:ameacas_validade} delimita o alcance d
 \section{Procedimentos Metodológicos}
 % -------------------------------------------------------------------------------------------------
 
-A descrição do desenvolvimento é organizada em etapas incrementais. Os requisitos
-pedagógicos e técnicos identificáveis no texto e no artefato incluem: execução local, funcionamento
-\textit{off-line}, retorno visual sobre cada fase de compilação, mensagens diagnósticas
-contextualizadas, persistência do código escrito pelo aluno e interface adequada a telas menores.
+Os procedimentos compreendem revisão bibliográfica e documental; delimitação
+da Lumi; construção incremental do motor, da integração e da interface;
+verificação automatizada; e avaliação exploratória com participantes.
+As etapas e seus registros são descritos a seguir, enquanto a organização dos
+módulos e os mecanismos de implementação estão no Capítulo~\ref{cap:desenvolvimento}.
 
-A definição da linguagem didática Lumi delimita o escopo adotado pelo protótipo atual. A
-linguagem foi delimitada para cobrir construções essenciais de disciplinas introdutórias:
-declaração de variáveis e constantes, expressões aritméticas, expressões booleanas, estruturas
-condicionais, laços, funções, retorno de valores, comandos de saída e controle de fluxo com
-\texttt{break} e \texttt{continue}.
-
-A implementação do motor de compilação em Rust organiza o processamento da linguagem. O motor foi
-dividido em módulos independentes para análise léxica, análise sintática, representação da AST,
-análise semântica, interpretação e padronização de erros. Essa separação permite testar cada
-fase isoladamente e expor à interface dados estruturados de cada etapa do processamento.
-
-A construção da interface em Flutter expõe as funcionalidades do motor ao usuário. A interface organiza a experiência
-em quatro abas principais: editor de código, visualização de tokens, visualização da AST e
-depuração por rastro de execução. Além disso, um painel inferior apresenta a saída do programa e
-os diagnósticos de erro com linha, coluna, trecho de código e sugestões quando disponíveis.
-
-A ponte FFI integra o motor Rust ao aplicativo Flutter e gera interfaces Dart
-para as funções públicas do motor. O aplicativo pode solicitar compilação,
-tokenização e geração da AST sem depender de servidor externo.
-
-Nas iterações seguintes, foram incorporados a Trilha Lumi, o autocompletar de código e
-melhorias de navegação. O aplicativo também foi reorganizado por funcionalidade, com
-separação entre apresentação, regras de domínio e acesso a dados. A ampliação dos testes
-acompanhou essas mudanças, incluindo regras de progressão das aulas, persistência,
-sugestões de código e comportamento dos componentes da interface.
+O desenvolvimento partiu da execução e do diagnóstico de programas, incorporando
+visualizações de tokens, AST e rastro. As iterações ampliaram persistência,
+navegação, aulas e autocompletar, acompanhadas por testes de integração e de
+interface. A sistematização de requisitos apresentada nesta seção foi realizada
+retrospectivamente a partir do artefato e dos registros disponíveis; não constitui
+um plano de requisitos formalizado antes da implementação.
 
 % -------------------------------------------------------------------------------------------------
 \subsection{Marcos das iterações}
@@ -1331,7 +1409,7 @@ desenvolvimento, anteriores à versão final descrita neste trabalho.
 \footnotesize
 \begin{tabular}{|P{2.0cm}|P{6.8cm}|P{4.5cm}|}
 \hline
-Marco & Entregas & Registro \\
+\textbf{Marco} & \textbf{Entregas} & \textbf{Registro} \\
 \hline\hline
 10/10/2026 & Editor, arquivos locais, motor, diagnósticos e visualizações de tokens, AST, escopos e rastro. & Pacote do checkpoint entregue na disciplina, com documento e manifesto de arquivos. \\
 \hline
@@ -1350,18 +1428,27 @@ Apêndice~\ref{ape:manual_tecnico}.
 \label{sec:requisitos_rastreabilidade}
 
 O Quadro~\ref{quad:requisitos} sistematiza os requisitos do protótipo,
-conforme implementados na versão final. Requisitos funcionais
+conforme implementados na versão final. A sistematização é retrospectiva e
+serve para organizar a verificação, sem comprovar planejamento prévio. Requisitos funcionais
 (RF) descrevem operações; requisitos não funcionais (RNF) explicitam restrições
 de plataforma, dependência de rede e execução.
 
-\begin{quadro}[htb]
-\centering
-\legenda[quad:requisitos]{Requisitos do protótipo}
-\footnotesize
-\begin{tabular}{|P{1.4cm}|P{11.7cm}|}
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{1.4cm}|P{11.7cm}|}
+\caption[\MakeTextUppercase{Requisitos do protótipo}]{\MakeTextUppercase{Requisitos do protótipo}}\label{quad:requisitos}\\
 \hline
-ID & Requisito e critério verificável \\
+\textbf{Código} & \textbf{Requisito e critério verificável} \\
 \hline\hline
+\endfirsthead
+\multicolumn{2}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
+\hline
+\textbf{Código} & \textbf{Requisito e critério verificável} \\
+\hline\hline
+\endhead
 RF01 & Criar, editar, importar, exportar e persistir programas Lumi; recuperar o conteúdo salvo nas operações cobertas pelos testes. \\
 \hline
 RF02 & Analisar e executar programas Lumi válidos, apresentando a saída produzida pelo motor local. \\
@@ -1382,52 +1469,16 @@ RNF02 & Realizar a análise e a execução Lumi sem serviço remoto, após a obt
 \hline
 RNF03 & Interromper a interpretação ao atingir o limite configurado de passos; o valor padrão no código é 10.000. \\
 \hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
+
 \FloatBarrier
 
-A matriz do Quadro~\ref{quad:rastreabilidade} relaciona cada requisito aos casos
-de teste que o verificam, com base na inspeção dos arquivos de teste. Os resultados
-da verificação final estão na Seção~\ref{sec:validacao_tecnica}.
-
-\begin{quadro}[htb]
-\centering
-\legenda[quad:rastreabilidade]{Matriz de requisitos, casos de teste e evidências}
-\footnotesize
-\begin{tabular}{|P{1.4cm}|P{5.2cm}|P{6.2cm}|}
-\hline
-ID & Casos de teste & Evidência \\
-\hline\hline
-RF01 & F4: criação, recuperação, migração, salvamento, importação e exportação. & Casos Dart e de widgets testam as operações, as falhas simuladas de persistência e o aviso de falha de gravação. \\
-\hline
-RF02 & F1: chamada real de execução por FFI; R1: programa válido e programa inválido. & Casos verificam saída, memória e retorno de erros. \\
-\hline
-RF03 & F1: tokenização por FFI; R1: pipeline válido e análise isolada. & Asserções sobre tokens e presença de AST, exibidos nas abas Tokens e AST. \\
-\hline
-RF04 & F1 e F2: posições Unicode; F3: diagnóstico legível no tema claro. & Casos de localização e apresentação; a percepção de clareza foi avaliada nos itens U02--U06. \\
-\hline
-RF05 & F1 e F2: nomes sombreados, escopos e saída por passo. & Casos do motor integrado e de widgets verificam estados e navegação; T1 acrescenta relatos parciais. \\
-\hline
-RF06 & F1 e F5: exemplos das aulas, desbloqueio e pontuação. & Casos verificam saídas documentadas e regras de progressão. \\
-\hline
-RF07 & F6: prefixos, símbolos fora do escopo e inserção de sugestão. & Casos de serviço e widgets inspecionados, incluindo situações negativas. \\
-\hline
-RNF01 & F2, F3 e F5: dimensões móveis, temas e texto ampliado. & Casos simulados em dimensões móveis e oito relatos de abertura em aparelhos dos participantes. \\
-\hline
-RNF02 & F1: chamadas ao motor nativo. & O motor é executado localmente por FFI, sem chamadas de rede. \\
-\hline
-RNF03 & R2: proteção de laço infinito com limite reduzido de 100 passos. & O teste verifica a interrupção; o limite padrão de 10.000 passos foi confirmado nas medições do motor. \\
-\hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
-\FloatBarrier
-
+\par\noindent\begin{minipage}{\linewidth}\footnotesize\SingleSpacing
 Os identificadores de arquivos da matriz correspondem a:
-\begin{itemize}
+\begin{enumerate}
+\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
     \raggedright
     \item F1: \path{test/engine_test.dart};
     \item F2: \path{test/editor_debugger_test.dart};
@@ -1438,11 +1489,55 @@ Os identificadores de arquivos da matriz correspondem a:
     \item F6: \path{test/lumi_completion_test.dart};
     \item R1: \path{rust_core/src/api.rs};
     \item R2: \path{rust_core/src/interpreter/mod.rs}.
-\end{itemize}
+\end{enumerate}
 
-Os testes da versão atual do código podem conter alterações posteriores aos marcos do
-Quadro~\ref{quad:iteracoes}; sua existência não retroage para comprovar o conteúdo
-do instalador utilizado na coleta.
+\end{minipage}\par
+
+A matriz do Quadro~\ref{quad:rastreabilidade} relaciona cada requisito aos casos
+de teste que o verificam, com base na inspeção dos arquivos de teste. Os resultados
+da verificação final estão na Seção~\ref{sec:validacao_tecnica}.
+
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{1.4cm}|P{5.2cm}|P{6.2cm}|}
+\caption[\MakeTextUppercase{Matriz de requisitos, casos de teste e evidências}]{\MakeTextUppercase{Matriz de requisitos, casos de teste e evidências}}\label{quad:rastreabilidade}\\
+\hline
+\textbf{Código} & \textbf{Casos de teste} & \textbf{Evidência} \\
+\hline\hline
+\endfirsthead
+\multicolumn{3}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
+\hline
+\textbf{Código} & \textbf{Casos de teste} & \textbf{Evidência} \\
+\hline\hline
+\endhead
+RF01 & F4: criação, recuperação, migração, salvamento, importação e exportação. & Casos Dart e de \textit{widgets} testam as operações, as falhas simuladas de persistência e o aviso de falha de gravação. \\
+\hline
+RF02 & F1: chamada real de execução por FFI; R1: programa válido e programa inválido. & Casos verificam saída, memória e retorno de erros. \\
+\hline
+RF03 & F1: tokenização por FFI; R1: fluxo válido e análise isolada. & Asserções sobre tokens e presença de AST, exibidos nas abas Tokens e AST. \\
+\hline
+RF04 & F1 e F2: posições Unicode; F3: diagnóstico legível no tema claro. & Casos de localização e apresentação; a percepção de clareza foi avaliada nos itens U02--U06. \\
+\hline
+RF05 & F1 e F2: nomes sombreados, escopos e saída por passo. & Casos do motor integrado e de \textit{widgets} verificam estados e navegação; T1 acrescenta relatos parciais. \\
+\hline
+RF06 & F1 e F5: exemplos das aulas, desbloqueio e pontuação. & Casos verificam saídas documentadas e regras de progressão. \\
+\hline
+RF07 & F6: prefixos, símbolos fora do escopo e inserção de sugestão. & Casos de serviço e \textit{widgets} inspecionados, incluindo situações negativas. \\
+\hline
+RNF01 & F2, F3 e F5: dimensões móveis, temas e texto ampliado. & Casos simulados em dimensões móveis e oito relatos de abertura em aparelhos dos participantes. \\
+\hline
+RNF02 & F1: chamadas ao motor nativo. & O motor é executado localmente por FFI, sem chamadas de rede. \\
+\hline
+RNF03 & R2: proteção de laço infinito com limite reduzido de 100 passos. & O teste verifica a interrupção; o limite padrão de 10.000 passos foi confirmado nas medições do motor. \\
+\hline
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
+
+\FloatBarrier
 
 \section{Avaliação Exploratória com Participantes}
 \label{sec:avaliacao_usuarios}
@@ -1452,6 +1547,8 @@ O questionário registra percepção e relatos dos participantes; seus itens e
 cálculos são descritos a seguir. A referência à SUS de Brooke (1996) situa a
 diferença entre uma escala existente e o instrumento próprio efetivamente aplicado.
 
+\subsection{Participantes e coleta}
+
 A avaliação utilizou um formulário eletrônico autoadministrado, intitulado ``Avaliação do
 Luminthor --- perfil e usabilidade'', respondido após a orientação para instalar e experimentar
 o aplicativo Android. A exportação analisada reúne os envios registrados entre 9 e 13 de
@@ -1460,20 +1557,23 @@ cinco questões de perfil e aparelho, uma de instalação, três tarefas prátic
 de usabilidade e duas perguntas abertas opcionais, reproduzidas no
 Apêndice~\ref{ape:formulario}.
 
-O instrumento próprio focaliza recursos específicos do artefato, como diagnósticos e depurador. Os oito itens U01--U08 são afirmativos, e a concordância expressa avaliação favorável em todos eles. Como o instrumento não é a SUS, não se calcula uma pontuação SUS para o levantamento.
-
 Foram incluídos os registros com aceite explícito em C01. A recusa foi excluída antes da
 análise de perfil e de uso. As informações de instalação foram analisadas entre os que
 aceitaram participar; tarefas e usabilidade foram analisadas entre os que declararam ter
-instalado e aberto o aplicativo. Nomes e endereços eletrônicos não foram utilizados na
-apresentação dos resultados. A amostra é voluntária, sem procedimento de seleção probabilística
-documentado, e os achados se restringem aos respondentes.
+instalado e aberto o aplicativo. A amostra é voluntária, sem procedimento de seleção probabilística
+documentado, e os achados se restringem aos respondentes. O Forms restringia
+o envio a uma resposta por conta, aceitando contas pessoais e institucionais.
+Não havia campo para o código de participante sugerido em versões preparatórias
+do roteiro; os registros foram identificados na análise pelo identificador
+automático do envio.
 
 O formulário indicava a instalação pelo endereço \url{https://luminthor.vercel.app/},
 que disponibilizou sempre a versão mais atual do aplicativo; cada participante
-utilizou a versão publicada no momento da instalação, e as atualizações mantiveram
-o mesmo número de versão. A detecção semântica de divisão por zero foi incorporada
-em 12/11/2026, depois dos envios de 9 e 11/11.
+utilizou a versão publicada no momento da instalação.
+
+\subsection{Instrumento e análise}
+
+O instrumento próprio focaliza recursos específicos do artefato, como diagnósticos e depurador. Os oito itens U01--U08 são afirmativos, e a concordância expressa avaliação favorável em todos eles. Como o instrumento não é a SUS, não se calcula uma pontuação SUS para o levantamento.
 
 O formulário caracteriza a situação do participante em relação ao ensino de programação,
 seu tempo de contato com a área, o aparelho, a versão do Android informada e a forma de
@@ -1489,7 +1589,7 @@ os elementos solicitados em cada relato.
 \small
 \begin{tabular}{|p{1.2cm}|p{5.6cm}|p{6.6cm}|}
 \hline
-Tarefa & Atividade & Registro solicitado e referência para análise \\
+\textbf{Tarefa} & \textbf{Atividade} & \textbf{Registro solicitado e referência para análise} \\
 \hline\hline
 T1 & Executar um programa e acompanhar as variáveis no último passo do depurador. & Saída com os números 5 e 10, nessa ordem, e valores finais \texttt{x = 5} e \texttt{y = 10}, identificando a saída e o estado das variáveis. \\
 \hline
@@ -1509,19 +1609,10 @@ calculada uma taxa de sucesso prático verificado. O formulário não registra a
 por tarefa, tentativas ou tempo de execução. O intervalo de preenchimento não foi
 utilizado como medida de desempenho.
 
-As afirmações U01 a U08 foram respondidas em escala de cinco pontos, de 1 (discordo
-totalmente) a 5 (concordo totalmente), com a opção adicional ``Não consegui avaliar'':
-
-\begin{alineas}
-    \item U01: foi fácil aprender a usar os controles básicos do Luminthor;
-    \item U02: as mensagens indicaram com clareza onde o erro ocorreu;
-    \item U03: as mensagens explicaram com clareza a causa provável do erro;
-    \item U04: os termos utilizados nas mensagens foram fáceis de compreender;
-    \item U05: as sugestões apresentadas deixaram claro o próximo passo para corrigir o programa;
-    \item U06: consegui corrigir os erros sem precisar de explicação adicional;
-    \item U07: o depurador visual ajudou a compreender a mudança dos valores das variáveis;
-    \item U08: a interface foi adequada para escrever e corrigir programas em um \textit{smartphone}.
-\end{alineas}
+Os oito itens de percepção foram respondidos em escala de 1 (discordo totalmente)
+a 5 (concordo totalmente), com a opção adicional “Não consegui avaliar”.
+Os enunciados originais estão no Apêndice~\ref{ape:formulario}, e os resultados
+por item são apresentados na Tabela~\ref{tab:usabilidade_participantes}.
 
 A análise utilizou frequências, medianas e proporção de notas 4 e 5 sobre as respostas
 válidas de cada item. Ausências e ``Não consegui avaliar'' ficaram fora da escala.
@@ -1546,15 +1637,30 @@ dos resultados.
 \subsection{Limitações da avaliação}
 \label{sec:ameacas_validade}
 
-Os resultados devem ser interpretados com cautela. O questionário é próprio, sem
-validação psicométrica, e contém apenas afirmações favoráveis ao artefato, o que
-favorece a concordância e o efeito teto. A amostra é pequena e voluntária: oito
-pessoas usaram o aplicativo, seis delas com mais de 12 meses de contato com
-programação, o que limita a generalização para iniciantes. As respostas são
-autodeclaradas, as tarefas opcionais produziram relatos incompletos e não houve
-observação direta, registro de auxílio externo ou de tempo. Como o pacote publicado
-foi atualizado durante a coleta sem alteração do número de versão, não é possível
-associar cada resposta a uma compilação específica. A avaliação também não incluiu ensaios controlados em aparelhos, como funcionamento sem conexão e interação com o teclado, nem medições de desempenho em celulares. Por fim, o questionário mede a percepção dos participantes, e não o efeito do uso sobre a aprendizagem, cuja avaliação exige um estudo controlado.
+O questionário é próprio, sem validação psicométrica, e contém apenas afirmações
+favoráveis ao artefato, o que pode favorecer a concordância e o efeito teto.
+A amostra é pequena e voluntária: oito pessoas usaram o aplicativo, seis delas
+com mais de 12 meses de contato com programação. A restrição de uma resposta por
+conta reduz envios repetidos da mesma conta, mas não comprova a participação de
+pessoas distintas quando são admitidas contas pessoais e institucionais.
+Essas condições limitam a generalização, especialmente para iniciantes.
+
+As respostas são autodeclaradas, as tarefas opcionais produziram relatos
+incompletos e não houve observação direta, registro de auxílio externo ou de
+tempo. O estudo mede percepção, sem demonstrar desempenho observado ou ganho
+de aprendizagem. Também não comparou palavras reservadas em idiomas diferentes;
+a intenção de familiarização com o inglês permanece uma hipótese de projeto.
+
+O pacote publicado foi atualizado durante a coleta de 9 a 13 de novembro sem
+alteração do número de versão. A detecção semântica de divisão por zero entrou
+em 12 de novembro, dentro desse intervalo, e cada resposta não pode ser associada
+a uma compilação específica. Os testes da versão final podem incluir alterações
+posteriores aos marcos do Quadro~\ref{quad:iteracoes}; seus resultados não
+comprovam retroativamente o conteúdo do instalador usado por cada participante.
+Os requisitos foram sistematizados retrospectivamente. A avaliação não incluiu
+ensaios controlados de funcionamento sem conexão, interação com o teclado ou
+desempenho em celulares; as medições do motor em computador caracterizam apenas
+o ambiente documentado.
 
 \chapter{Desenvolvimento do Luminthor}
 \label{cap:desenvolvimento}
@@ -1570,80 +1676,47 @@ no Capítulo~\ref{cap:resultados}.
 \label{sec:linguagem_lumi}
 % -------------------------------------------------------------------------------------------------
 
+Esta seção apresenta os critérios de projeto da Lumi, o idioma adotado e as
+regras efetivamente reconhecidas pelo protótipo, incluindo decisões e limitações
+do analisador sintático e da execução.
+
 \subsection{Princípios de projeto}
 
 A linguagem Lumi foi projetada como uma linguagem didática de escopo controlado, suficiente para
 exercícios introdutórios de lógica de programação e simples o bastante para permitir visualização
-completa de suas etapas internas. A implementação atual utiliza palavras reservadas curtas e
-convencionais, como \texttt{var}, \texttt{const}, \texttt{if}, \texttt{else}, \texttt{while},
-\texttt{for}, \texttt{fn}, \texttt{return} e \texttt{print}. São palavras reservadas em
-inglês, mantidas para familiarização com convenções de linguagens de uso geral,
-conforme a Seção~\ref{sec:idioma_lumi}. A localização pedagógica concentra-se nos
+completa de suas etapas internas. As palavras reservadas estão reunidas na
+Seção~\ref{sec:especificacao_lumi}. A localização pedagógica concentra-se nos
 diagnósticos, nos painéis explicativos e nas mensagens de apoio ao estudante.
-A interface ainda apresenta os rótulos em inglês identificados naquela seção.
+A Seção~\ref{sec:idioma_lumi} descreve a escolha do idioma e seus limites.
 
-Os principais critérios de design adotados para a linguagem são:
+Os principais critérios de projeto adotados para a linguagem são:
 
 \begin{alineas}
-    \item Sintaxe reduzida: a linguagem contempla apenas recursos necessários para exercícios introdutórios, evitando elementos avançados que aumentariam a carga cognitiva;
-    \item Visualização estrutural: cada construção da linguagem deve gerar nós claros na AST para que o estudante compreenda a transformação do texto em estrutura;
-    \item Escopos observáveis: blocos e funções produzem escopos identificáveis, permitindo demonstrar isolamento de variáveis, sombreamento e pilha de chamadas;
-    \item Diagnóstico contextual: erros léxicos, sintáticos, semânticos e de execução carregam informações de linha, coluna e, quando possível, sugestões de correção;
-    \item Execução rastreável: cada instrução relevante deve produzir um passo de execução contendo ação, descrição, variáveis visíveis, profundidade de escopo e saída gerada.
+    \item sintaxe reduzida: a linguagem contempla apenas recursos necessários para exercícios introdutórios, evitando elementos avançados que aumentariam a carga cognitiva;
+    \item visualização estrutural: cada construção da linguagem deve gerar nós claros na AST para que o estudante compreenda a transformação do texto em estrutura;
+    \item escopos observáveis: blocos e funções produzem escopos identificáveis, permitindo demonstrar isolamento de variáveis, sombreamento e pilha de chamadas;
+    \item diagnóstico contextual: erros léxicos, sintáticos, semânticos e de execução carregam informações de linha, coluna e, quando possível, sugestões de correção;
+    \item execução rastreável: cada instrução relevante deve produzir um passo de execução contendo ação, descrição, variáveis visíveis, profundidade de escopo e saída gerada.
 \end{alineas}
 
 % -------------------------------------------------------------------------------------------------
 \subsection{Idioma das mensagens, das palavras reservadas e da interface}
 \label{sec:idioma_lumi}
 
-O idioma de um ambiente de programação envolve dimensões distintas: as mensagens
-que explicam erros, as palavras reservadas que compõem a sintaxe e os rótulos dos
-controles da interface. Traduzir uma dessas dimensões não implica traduzir as demais.
+O referencial da Seção~\ref{sec:idioma_programacao} distingue o idioma das
+mensagens, da sintaxe e da interface. No Luminthor, optou-se por diagnósticos e
+explicações em português e por palavras reservadas em inglês. A familiarização
+com convenções de outras linguagens é uma intenção de projeto, sem validação
+comparativa de sua vantagem para iniciantes. A avaliação não comparou versões
+com sintaxe em português e inglês (Seção~\ref{sec:ameacas_validade}).
 
-Guo (2018) analisa 840 respostas de aprendizes não nativos em inglês, de 86 países,
-e identifica barreiras na leitura de materiais, na comunicação técnica, na leitura e
-escrita de código e no aprendizado simultâneo do inglês e da programação. O estudo sustenta o cuidado com a linguagem das explicações.
-
-Dasgupta e Hill (2017) observam, com dados longitudinais de mais de 15 mil usuários
-do Scratch em cinco países, uma associação entre o uso de palavras e ambiente
-localizados e o crescimento mais rápido do repertório de blocos utilizados. Os
-próprios autores ressalvam que o efeito estimado é pequeno e que o desenho
-observacional descreve correlação, não causalidade; ele também não separa a tradução
-da linguagem da tradução da interface. Os resultados favorecem considerar a localização também da
-sintaxe, em vez de presumir vantagem universal do inglês.
-
-Hermans (2020) apresenta a Hedy, cuja sintaxe aumenta gradualmente de complexidade
-em direção ao Python. Essa proposta oferece uma referência de transição entre uma
-notação inicial simplificada e uma linguagem de uso geral. O artigo não compara
-palavras reservadas em idiomas diferentes nem demonstra que conservar o inglês seja
-necessário à transferência. Ao contrário, a autora aponta a possibilidade de localizar
-as palavras reservadas nos níveis iniciais e convertê-las gradualmente para o inglês,
-e relata que \texttt{for} se mostrou confuso para iniciantes não nativos em inglês,
-razão pela qual a primeira forma de repetição da Hedy usa \texttt{repeat}. A escolha da Lumi, que mantém
-palavras reservadas em inglês desde o início, difere dessa proposta.
-
-No Luminthor, optou-se por mensagens e explicações em português e por palavras
-reservadas em inglês, como \texttt{var}, \texttt{const}, \texttt{if}, \texttt{else},
-\texttt{while}, \texttt{for}, \texttt{fn}, \texttt{return}, \texttt{print},
-\texttt{and}, \texttt{or}, \texttt{not}, \texttt{in}, \texttt{break} e
-\texttt{continue}. A finalidade é familiarizar o estudante com termos e convenções
-que reaparecem em outras linguagens, sem exigir a leitura de explicações técnicas
-em inglês. Essa é uma decisão de projeto: o estudante ainda precisa aprender o significado dos termos.
-A avaliação realizada não comparou versões da Lumi com palavras reservadas em
-idiomas diferentes; esse limite é registrado na Seção~\ref{sec:discussao_resultados}.
-
-Os rótulos ``Execute'', ``Trace'', ``Settings'' e ``Templates'' foram mantidos em
-inglês, coerentes com a escolha adotada para as palavras reservadas: são termos
-recorrentes em ambientes de desenvolvimento e na documentação de ferramentas de
-programação, e o contato com eles faz parte da familiarização pretendida. Os
-rótulos correspondem à versão avaliada pelos participantes e às capturas
-apresentadas, o que preserva a correspondência entre o texto, o formulário e o
-aplicativo utilizado. Mensagens, explicações e diagnósticos, que exigem leitura e
-interpretação, permanecem em português. A dificuldade de compreender o rótulo
-``Trace'', relatada nos comentários (Quadro~\ref{quad:temas_comentarios}), indica
-que a escolha tem custo para iniciantes; a tradução para ``Executar'',
-``Depuração'', ``Configurações'' e ``Modelos de código'', ou o acréscimo de uma
-descrição em português, fica registrada como melhoria futura.
+A interface combina rótulos em inglês, como “Home”, “Templates”, “Execute”,
+“Trace” e “Settings”, com rótulos em português, como “Arquivos”, “Aprender”,
+“Saída” e “Diagnósticos”. Essa composição corresponde às capturas documentadas.
+O relato de dificuldade com “Trace” (Quadro~\ref{quad:temas_comentarios}) indica
+um custo de compreensão. A tradução dos controles ou a inclusão de descrições em
+português é uma melhoria futura, sem pressupor que a escolha atual facilite o
+aprendizado.
 
 \subsection{Especificação léxica e sintática}
 \label{sec:especificacao_lumi}
@@ -1656,18 +1729,15 @@ identificadores, literais numéricos, literais de texto, valores booleanos e \te
 operadores aritméticos, relacionais e lógicos, além de delimitadores como parênteses, chaves,
 vírgulas e ponto e vírgula. Essa lista descreve a especificação própria da Lumi.
 
-A linguagem Lumi é uma linguagem didática própria, inspirada em construções recorrentes de
-disciplinas introdutórias de algoritmos, mas não corresponde a uma cópia direta do Portugol nem
-a uma pseudolinguagem informal. A escolha por palavras reservadas em inglês
-(\texttt{if}, \texttt{while}, \texttt{fn}) busca familiarizar o estudante com convenções
-de linguagens textuais de uso geral. Os diagnósticos e as explicações são redigidos em
-português; a interface ainda contém rótulos em inglês. A justificativa e os limites
-dessa escolha são discutidos na Seção~\ref{sec:idioma_lumi}. A seguir é apresentado
+A Lumi é uma linguagem didática própria, inspirada em construções recorrentes
+de disciplinas introdutórias de algoritmos. A Seção~\ref{sec:idioma_lumi}
+explica a escolha do idioma. A seguir é apresentado
 um resumo em EBNF da sintaxe aceita pelo protótipo.
 A notação \texttt{*} indica repetição e \texttt{?}
 indica um elemento opcional:
 
-\begin{codigo}[htb]
+\par\Needspace{8\baselineskip}\begingroup
+\captionsetup{type=codigo}
 \legenda[cod:gramatica]{Resumo da gramática EBNF implementada para a linguagem Lumi}
 \begin{lstlisting}[language={}]
 programa       ::= (';' | declaracao)*
@@ -1700,7 +1770,7 @@ primario       ::= numero | texto | 'true' | 'false' | 'null'
 chamada        ::= identificador '(' argumentos? ')'
 \end{lstlisting}
 \fonteautor
-\end{codigo}
+\par\vspace{0.5cm}\endgroup
 
 O ponto e vírgula é aceito como separador opcional; as quebras de linha não são tokens de
 controle sintático. Para um \texttt{return} sem expressão, usa-se o fim do bloco ou um
@@ -1709,27 +1779,31 @@ de tipo: os valores são representados pelo interpretador durante a execução. 
 \texttt{print} recebe uma expressão, e o protótipo não possui comando de leitura de entrada.
 Os operadores lógicos são escritos como \texttt{and}, \texttt{or} e \texttt{not}.
 No laço \texttt{for i in N}, a expressão deve produzir um inteiro; a execução percorre os
-valores de zero até $N-1$. A sintaxe de intervalo \texttt{0..N} não faz parte do parser atual.
+valores de zero até $N-1$. A sintaxe de intervalo \texttt{0..N} não faz parte do analisador sintático atual.
 
 A estratégia de \textit{parsing} adotada neste trabalho é a análise descendente recursiva
 (\textit{recursive descent parsing}), que é uma abordagem \textit{top-down} especialmente
 adequada para implementação manual \citeAho. Nessa estratégia, cada regra de produção
 da gramática é mapeada diretamente para um procedimento recursivo no código do \textit{parser}.
-A análise descendente recursiva possui vantagens didáticas e práticas: é simples de implementar,
-facilita a geração de mensagens de erro contextuais e é suficientemente eficiente para o
-tamanho dos programas que um estudante iniciante escreve.
+No protótipo, essa correspondência foi utilizada para organizar as regras de
+precedência e os pontos de diagnóstico. A adequação do desempenho é examinada
+pelas medições documentadas no Capítulo~\ref{cap:resultados}, sem deduzir
+eficiência apenas da estratégia de análise.
 
 \input{capitulos/especificacao-lumi}
 
 \section{Arquitetura Geral do Sistema}
 \label{sec:arquitetura_luminthor}
 
+A arquitetura separa apresentação, coordenação do estado, persistência e
+processamento da linguagem. Esta seção apresenta os componentes, a sequência
+de execução e as dependências que concretizam essa separação.
+
 \subsection{Componentes e coordenação da execução}
 % -------------------------------------------------------------------------------------------------
 
-O Luminthor é composto por quatro camadas principais: interface de apresentação,
-gerenciamento de estado e persistência, ponte Dart/Rust e
-motor de compilação. A Figura~\ref{fig:arq_sistema} ilustra a arquitetura de alto
+A arquitetura é apresentada em seis componentes: apresentação, coordenação do
+estado, contratos de domínio, dados locais, adaptador de compilação e motor Rust. A Figura~\ref{fig:arq_sistema} ilustra a arquitetura de alto
 nível da implementação.
 
 \begin{figure}[htb]
@@ -1738,6 +1812,7 @@ nível da implementação.
 \input{figuras/arquitetura-componentes}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 A Figura~\ref{fig:sequencia-execucao} detalha a coordenação de uma execução válida:
 o toque no controle de execução aciona o ViewModel do editor, que invoca o contrato
@@ -1752,6 +1827,7 @@ o ViewModel descarta resultados de uma revisão anterior do código.
 \input{figuras/sequencia-execucao}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 A camada Flutter concentra a experiência do usuário. A tela inicial organiza arquivos recentes,
 criação e importação de documentos, modelos de código e acesso à Trilha Lumi. A tela \texttt{EditorScreen} apresenta
@@ -1767,7 +1843,7 @@ compilação sem manipular diretamente detalhes internos do compilador. O princi
 estrutura \texttt{CompileResult}, composta por tokens, AST, saída padrão, erros, estado final
 da memória, rastro de execução, avisos e indicador de sucesso.
 
-A Figura~\ref{fig:captura-home} reserva o registro da tela inicial descrita nesta seção, com os acessos a documentos e recursos didáticos.
+A Figura~\ref{fig:captura-home} apresenta o registro da tela inicial descrita nesta seção, com os acessos a documentos e recursos didáticos.
 
 \begin{figure}[htbp]
 \centering
@@ -1775,6 +1851,7 @@ A Figura~\ref{fig:captura-home} reserva o registro da tela inicial descrita nest
 \includegraphics[height=0.5\textheight]{imagens/captura-home.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 \subsection{Organização do aplicativo por funcionalidade}
 
@@ -1807,30 +1884,28 @@ compartilhados em \texttt{lib/shared} e funcionalidades em \texttt{lib/features}
 
 % -------------------------------------------------------------------------------------------------
 As dependências resolvidas em \texttt{pubspec.lock} incluem Riverpod 2.6.1,
-Hive 2.2.3 e \texttt{flutter\_rust\_bridge} 2.12.0. A fundamentação usa a
-documentação da linha 2 do Riverpod e as páginas das versões citadas de Hive
-e da ponte. A obra de Rust consultada é a terceira edição (2026), com três
-autores; seus conceitos gerais de propriedade não alteram a edição 2021
-de Rust declarada pelo projeto.
+Hive 2.2.3 e \texttt{flutter\_rust\_bridge} 2.12.0, cujas responsabilidades são
+descritas nas respectivas documentações (Riverpod, s.d.; Hive, s.d.;
+flutter\_rust\_bridge, s.d.). Os mecanismos de propriedade e empréstimo de Rust
+controlam o acesso à memória do motor, conforme Klabnik, Nichols e Krycho (2026).
+Esses conceitos são pertinentes à representação dos nós da AST e dos ambientes,
+sem dispensar validação dos contratos que atravessam a FFI.
 
 \subsection{Requisitos de execução em Android}
 
 A execução local depende das características do aparelho e do aplicativo
-distribuído. Versão do sistema, memória e armazenamento devem ser identificados
-na compilação avaliada e por medições reproduzíveis. O trabalho de Liang, Li e
-Chen (2014) documenta o Ubi-C e sua arquitetura. O APK da versão final declara API 24
-(Android 7.0) como versão mínima e ocupa 63.759.699 bytes
-(Tabela~\ref{tab:medicoes_apk}); a memória e o desempenho em aparelhos não foram
-medidos.
-O ecossistema Flutter, adotado como plataforma de desenvolvimento para este projeto, compila o
-código Dart para código nativo para a arquitetura ARM (historicamente, \textit{Advanced RISC Machine}, máquina avançada de conjunto reduzido de instruções) por compilação antecipada (AOT, do inglês \textit{Ahead-Of-Time}) em versões de
-produção, o que favorece desempenho previsível em Android e iOS. Além disso, Flutter oferece
-componentes adequados à construção de editor, abas, painéis de diagnóstico e visualizações
-interativas, enquanto bibliotecas de persistência local permitem manter código e preferências
-sem servidor externo. A principal limitação dessa escolha é o cuidado necessário com consumo de
-memória, tamanho do aplicativo e fluidez da interface em telas menores. Por isso, o motor de
-compilação é mantido em Rust e integrado por FFI, preservando desempenho, segurança de memória e
-portabilidade sem exigir conectividade permanente.
+distribuído. O APK da versão final declara API 24 (Android 7.0) como versão
+mínima e ocupa 63.759.699 bytes (Quadro~\ref{tab:medicoes_apk}). Memória e
+desempenho em aparelhos não foram medidos; os ensaios do motor foram realizados
+no computador identificado na Seção~\ref{sec:medicoes_pendentes}.
+
+Em versões móveis de produção, Flutter compila o código Dart por compilação
+antecipada (AOT, do inglês \textit{Ahead-Of-Time}) para instruções nativas,
+conforme \textit{Flutter architectural overview} (Flutter, s.d.). Essa propriedade
+se refere ao aplicativo; os programas Lumi continuam interpretados pela AST.
+A distribuição documentada neste trabalho é Android. A execução local e a
+persistência reduzem dependências de servidor, enquanto tamanho do pacote,
+memória e fluidez no aparelho continuam a exigir verificação específica.
 
 \input{capitulos/decisoes-tecnologicas}
 
@@ -1839,8 +1914,7 @@ portabilidade sem exigir conectividade permanente.
 
 No contexto deste trabalho, a ênfase recai sobre o \textit{front-end} do compilador, uma vez
 que é nessa fase que ocorrem a detecção de erros e a geração de mensagens formativas. A execução é realizada por um interpretador que percorre a AST diretamente,
-sem gerar código de máquina para cada programa Lumi. Essa estratégia de interpretação
-por caminhada na árvore é descrita por Nystrom (2021).
+sem gerar código de máquina para cada programa Lumi.
 
 \begin{figure}[htb]
 \centering
@@ -1848,20 +1922,24 @@ por caminhada na árvore é descrita por Nystrom (2021).
 \input{figuras/pipeline-luminthor}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 A Figura~\ref{fig:arq_compilador} organiza o fluxo técnico adotado no Luminthor. O código-fonte
 inserido pelo estudante é recebido como entrada textual e processado inicialmente pelo
 \textit{lexer}, que produz uma sequência de tokens com lexema, tipo, linha e coluna. Em seguida,
-o \textit{parser} verifica a estrutura sintática e constrói a Árvore Sintática Abstrata (AST).
+o \textit{parser} verifica a estrutura sintática e constrói a AST.
 A análise semântica percorre essa árvore para validar declarações, mutabilidade,
 escopos e chamadas de função. A partir desses dados, o sistema gera mensagens
 pedagógicas contextualizadas e, quando não há erros impeditivos, encaminha a AST ao
-interpretador e ao depurador visual. Esse encadeamento integra a arquitetura apresentada na
+interpretador; o depurador apresenta os estados registrados por ele. Esse encadeamento integra a arquitetura apresentada na
 Seção~\ref{sec:arquitetura_luminthor}, na qual cada fase do compilador é exposta ao aplicativo móvel
 como um artefato observável pelo estudante. Na implementação atual, a análise semântica
-consulta as tabelas de símbolos sem produzir uma AST anotada.
+consulta as tabelas de símbolos sem produzir uma AST anotada. A conversão da
+AST para visualização é uma operação auxiliar após a análise sintática, realizada
+antes da validação semântica; não é uma etapa de validação no fluxo principal
+da Figura~\ref{fig:arq_compilador}.
 
-\subsection{Tecnologias Adotadas}
+\subsection{Tecnologias adotadas}
 
 O motor de compilação do Luminthor é implementado em Rust, empacotado como biblioteca
 nativa e consumido pelo aplicativo Flutter por FFI. Essa decisão foi adotada por três motivos:
@@ -1869,54 +1947,59 @@ nativa e consumido pelo aplicativo Flutter por FFI. Essa decisão foi adotada po
 tipagem e seu ecossistema favorecem a construção de estruturas como AST, erros estruturados e
 ambientes de execução; e (c) a biblioteca nativa pode ser reaproveitada por outros clientes,
 como uma interface de linha de comando, sem acoplar o compilador à UI.
+Os mecanismos de propriedade e empréstimo são descritos por Klabnik, Nichols
+e Krycho (2026); as garantias de Rust seguro não abrangem automaticamente a FFI.
 
 A aplicação visual é implementada em Flutter e Dart. O Flutter fornece a camada
 multiplataforma para Android, desktop e demais alvos suportados, enquanto o Dart concentra o
 estado da interface, as rotas, a persistência local e a renderização das estruturas retornadas
-pela engine Rust. As principais bibliotecas utilizadas no aplicativo são Riverpod para
+pelo motor Rust. As principais bibliotecas utilizadas no aplicativo são Riverpod para
 gerenciamento de estado, Hive para persistência local, GoRouter para navegação e
 \texttt{flutter\_rust\_bridge} para geração da ponte FFI.
 O seletor de arquivos é encapsulado a partir de \texttt{file\_picker}, e a identidade
-visual utiliza SVGs por meio de \texttt{flutter\_svg}. A abertura reproduz uma animação
-WebP com variantes por tema, pode ser pulada e dispõe de uma logo estática em caso de
+visual utiliza gráficos vetoriais escaláveis (SVG, do inglês
+\textit{Scalable Vector Graphics}) por meio de \texttt{flutter\_svg}. As documentações de GoRouter, File Picker e
+Flutter SVG descrevem, respectivamente, roteamento, seleção nativa de arquivos
+e renderização SVG (Flutter, s.d.; File Picker, s.d.). A abertura reproduz
+uma animação no formato de imagem WebP com variantes por tema, pode ser pulada e
+dispõe de uma logo estática em caso de
 falha. A reprodução utiliza o decodificador de imagens do Flutter, sem dependência de
 um reprodutor de vídeo externo.
 
 No motor Rust, a análise léxica utiliza a biblioteca \texttt{logos}. As demais fases são
-implementadas em módulos próprios do projeto: parser recursivo descendente, AST serializável,
+implementadas em módulos próprios do projeto: analisador sintático recursivo descendente, AST serializável,
 analisador semântico, interpretador por caminhada na árvore e tipos de erro compartilhados
 com a interface.
 
-\subsection{Pipeline de Compilação e Execução}
+\subsection{Pipeline de compilação e execução}
 
 O fluxo principal do motor é exposto pela função \texttt{process\_source}, que recebe o
-código-fonte e retorna um \texttt{CompileResult}. O pipeline segue a sequência:
+código-fonte e retorna um \texttt{CompileResult}. O fluxo segue a sequência:
 
 \begin{alineas}
-    \item Análise léxica: transforma o texto em uma lista de tokens, preservando lexema, linha, coluna e intervalo no código-fonte;
-    \item Análise sintática: consome os tokens e produz uma AST com tipos enumerados de Rust por meio de um parser recursivo descendente;
-    \item Visualização da AST: converte a AST interna para uma árvore serializável, adequada à renderização na aba AST;
-    \item Análise semântica: valida declarações, usos de variáveis, mutabilidade de constantes, chamadas de função, aridade, escopos e uso correto de \texttt{return}, \texttt{break} e \texttt{continue};
-    \item Interpretação: percorre a AST, executa os comandos, produz saída padrão, atualiza o ambiente de variáveis e registra cada passo relevante em um rastro de execução;
-    \item Empacotamento do resultado: reúne tokens, AST, erros, saída, memória final e trace em uma estrutura única para consumo pela interface.
+    \item análise léxica: transforma o texto em uma lista de tokens, preservando lexema, linha, coluna e intervalo no código-fonte;
+    \item análise sintática: consome os tokens e produz uma AST com tipos enumerados de Rust por meio de um analisador sintático recursivo descendente;
+    \item visualização da AST: converte a AST interna para uma árvore serializável, adequada à renderização na aba AST;
+    \item análise semântica: valida declarações, usos de variáveis, mutabilidade de constantes, chamadas de função, aridade, escopos e uso correto de \texttt{return}, \texttt{break} e \texttt{continue};
+    \item interpretação: percorre a AST, executa os comandos, produz saída padrão, atualiza o ambiente de variáveis e registra cada passo relevante em um rastro de execução;
+    \item empacotamento do resultado: reúne tokens, AST, erros, saída, memória final e rastro em uma estrutura única para consumo pela interface.
 \end{alineas}
 
-Esse desenho torna cada fase do compilador observável. Diferentemente de uma IDE tradicional,
-que normalmente mostra apenas sucesso ou erro de compilação, o Luminthor expõe os artefatos
-intermediários do processamento: tokens, árvore sintática, diagnósticos e estados sucessivos
-da memória.
+Esse desenho expõe ao estudante tokens, árvore sintática, diagnósticos e estados
+sucessivos da memória. São recursos específicos da implementação, cuja integração
+é comparada documentalmente no Quadro~\ref{quad:relacionados}.
 
-\subsection{Estruturas de Dados da Implementação}
+\subsection{Estruturas de dados da implementação}
 \label{sec:estruturas_implementacao}
 
 As estruturas descritas a seguir correspondem aos módulos do código-fonte do protótipo.
 Elas organizam o processamento do programa e os dados enviados à interface,
-sem exigir que o Flutter conheça os detalhes internos do parser ou do interpretador.
+sem exigir que o Flutter conheça os detalhes internos do analisador sintático ou do interpretador.
 
 \texttt{TokenInfo} e \texttt{Span} representam a origem dos elementos no código.
 Um token contém categoria, lexema, linha, coluna e os deslocamentos inicial e final.
 \texttt{Span} reúne esses deslocamentos e a posição de início para nós e erros. Os
-deslocamentos são contados em bytes, permitindo recortar a string original; as colunas
+deslocamentos são contados em bytes, permitindo recortar o texto original; as colunas
 apresentadas ao estudante são contadas em caracteres Unicode, com linha e coluna iniciadas
 em um. Assim, um texto acentuado não desloca indevidamente o indicador visual de um erro.
 
@@ -1950,25 +2033,71 @@ profundidade, pilha de chamadas e saída produzida naquele passo. O rastro é um
 registros. O mapa agregado de variáveis é mantido, mas o depurador apresenta os
 \texttt{ScopeSnapshot} para conservar o sombreamento de nomes.
 
+O Código~\ref{cod:estruturas_rastro} reproduz os campos dos dois tipos em
+\path{rust_core/src/interpreter/mod.rs} e
+\path{rust_core/src/interpreter/environment.rs}.
+
+\begin{codigo}[htbp]
+\legenda[cod:estruturas_rastro]{Campos de ScopeSnapshot e ExecutionStep}
+\begin{lstlisting}[language=RustLumi,basicstyle=\footnotesize\ttfamily,numbers=none]
+pub struct ScopeSnapshot {
+    pub depth: usize,
+    pub is_function_scope: bool,
+    pub variables: HashMap<String, Value>,
+}
+pub struct ExecutionStep {
+    pub line: usize,
+    pub column: usize,
+    pub action: String,
+    pub description: String,
+    pub variables: HashMap<String, Value>,
+    pub scopes: Vec<ScopeSnapshot>,
+    pub scope_depth: usize,
+    pub call_stack: Vec<String>,
+    pub output: Option<String>,
+}
+\end{lstlisting}
+\fonteautor
+\end{codigo}
+
+O Código~\ref{cod:passo_exemplo} mostra, em notação resumida, os campos do passo 3
+do programa do Quadro~\ref{quad:rastro_exemplo} (os mapas agregado e por escopo são
+distintos).
+
+\begin{codigo}[htbp]
+\legenda[cod:passo_exemplo]{Campos do passo 3 do rastro do programa de cinco linhas}
+\begin{lstlisting}[language={},numbers=none]
+ExecutionStep: line=3, action="assignment"
+  variables: x=5, y=3
+  scope_depth: 0
+  call_stack: ["<main>"]
+  output: None
+  scopes[0] (ScopeSnapshot):
+    depth=0, is_function_scope=false
+    variables: x=5, y=3
+\end{lstlisting}
+\fonteautor
+\end{codigo}
+
 \texttt{CompileError} distingue falhas léxicas, sintáticas, semânticas e de execução,
 com posição e contexto específico: elementos esperados, sugestão de nome ou pilha de
 chamadas. \texttt{CompileResult} é o contrato público da ponte FFI. Ele reúne tokens,
 AST opcional, saída, erros, memória final, rastro, avisos e indicador de sucesso.
-O campo de avisos existe no contrato, mas permanece vazio no pipeline atual. A ausência
+O campo de avisos existe no contrato, mas permanece vazio no fluxo atual. A ausência
 de AST indica falha sintática; erros anteriores à interpretação impedem a execução, e
 uma falha em tempo de execução pode retornar a saída e o rastro produzidos até aquele ponto.
 
-\subsection{Algoritmos de Análise e Execução}
+\subsection{Algoritmos de análise e execução}
 \label{sec:algoritmos_implementacao}
 
 Na tokenização, \texttt{logos} percorre o código e reconhece os padrões léxicos definidos
-no módulo do lexer. O motor calcula previamente os inícios das linhas. Para cada lexema,
+no módulo do analisador léxico. O motor calcula previamente os inícios das linhas. Para cada lexema,
 localiza a linha pelo deslocamento e conta os caracteres do trecho até o início do token
 para obter a coluna. Quebras de linha são descartadas da lista; comentários ficam disponíveis
 para a visualização e são filtrados antes da análise sintática. Um lexema inválido gera um
 \texttt{CompileError} com \texttt{Span}, preservando a localização também em textos acentuados.
 
-O parser mantém o vetor de tokens e um índice da posição atual. Cada procedimento reconhece
+O analisador sintático mantém o vetor de tokens e um índice da posição atual. Cada procedimento reconhece
 uma construção e devolve um nó da AST. Nas expressões, a precedência é organizada em níveis:
 \texttt{or}, \texttt{and}, igualdade, comparação, adição, multiplicação e operadores
 unários. O procedimento de um nível chama o seguinte para reconhecer seus operandos e
@@ -1983,11 +2112,13 @@ declarados, atribuições a constantes, chamadas a nomes que não são funções
 incorreta de argumentos e comandos de controle fora de seus contextos permitidos.
 As combinações de valores incompatíveis são tratadas pelo interpretador em tempo de execução.
 
-Para sugerir um nome, o analisador aplica a distância de Levenshtein aos identificadores
+Para sugerir um nome, o analisador aplica a distância de Levenshtein (1966) aos identificadores
 visíveis. O algoritmo preenche uma matriz de programação dinâmica: a primeira linha e
 a primeira coluna representam prefixos vazios; cada célula recebe o menor custo entre
 inserção, remoção e substituição. Nomes com distância menor ou igual a dois são candidatos
-à sugestão. Por exemplo, \texttt{contdor} pode ser relacionado a \texttt{contador}.
+à sugestão. Por exemplo, \texttt{contdor} pode ser relacionado a \texttt{contador}
+com uma inserção (distância 1). O limiar fixo e seus riscos para nomes curtos
+são discutidos na Seção~\ref{sec:recuperacao_sugestoes}.
 O critério é uma comparação determinística entre nomes, sem inferência por um serviço externo.
 
 O interpretador registra as funções e executa os comandos por caminhada na AST. Expressões
@@ -2013,7 +2144,10 @@ armazena o nome de seu destino e a expressão que produzirá o valor. O analisad
 tabela de símbolos para verificar se o nome foi declarado e se pode receber alterações.
 Quando encontra um nome desconhecido, procura identificadores semelhantes e apresenta uma
 sugestão de correção, quando disponível. Essa associação entre estrutura do programa e
-diagnóstico contextual segue o princípio de mensagens voltadas a iniciantes \citeNoschang.
+diagnóstico contextual se articula à discussão de mensagens para iniciantes
+de Marceau, Fisler e Krishnamurthi (2011a; 2011b) e Becker et al. (2019).
+A proximidade textual fornece uma possibilidade de edição, sem demonstrar a
+intenção do estudante.
 
 Uma tabela de símbolos associa identificadores às informações usadas na análise.
 No Luminthor, ela é implementada como uma pilha de tabelas hash. Cada símbolo
@@ -2024,12 +2158,10 @@ constantes, chamadas de função e uso de comandos de controle. A compatibilidad
 usados em operações é verificada durante a interpretação. O protótipo ainda não realiza uma
 análise estática geral de tipos ou de inicialização definitiva de variáveis.
 
-Essa separação orienta a organização dos percursos da AST, mas o protótipo não
-implementa uma hierarquia de classes visitantes.
-Em Rust, o analisador semântico e o interpretador são módulos próprios que percorrem os tipos
+Essa separação orienta a organização dos percursos da AST. Em Rust, o analisador semântico e o interpretador são módulos próprios que percorrem os tipos
 enumerados da AST por correspondência de variantes, utilizando \texttt{match}. O primeiro
 registra declarações, verifica escopos e produz diagnósticos; o segundo executa comandos,
-atualiza o ambiente e registra passos de execução. Visitantes adicionais para análise estática
+atualiza o ambiente e registra passos de execução. Análises adicionais para verificação estática
 de tipos ou de inicialização constituem possibilidades de extensão, e não funcionalidades
 implementadas no protótipo.
 
@@ -2062,62 +2194,59 @@ uma compilação concluída após uma edição substitua o estado do código mai
 \subsection{Trilha Lumi e progressão das aulas}
 \label{sec:trilha_lumi}
 
+\subsubsection{Conteúdo e articulação com o editor}
+
 A Trilha Lumi organiza o conteúdo em seis módulos, com três etapas em cada módulo,
 totalizando 18 aulas. A sequência aborda instruções e saída, variáveis e operações,
 condicionais, repetições, funções e escopos, e investigação de erros com um projeto final.
+
+
 Cada aula reúne explicação, código de exemplo, saída esperada, desafio para prática no
 editor e uma pergunta de compreensão com alternativas. O mapa da trilha apresenta a
 sequência, o progresso e as conquistas associadas aos módulos.
 
-\begin{quadro}[htb]
-\centering
-\legenda[quad:aulas_lumi]{Aulas da Trilha Lumi por módulo, tema e conceito}
-\footnotesize
-\begin{tabular}{|P{3.1cm}|P{4.5cm}|P{5.2cm}|}
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{3.8cm}|P{10.3cm}|}
+\caption[\MakeTextUppercase{Aulas da Trilha Lumi por módulo, tema e conceito}]{\MakeTextUppercase{Aulas da Trilha Lumi por módulo, tema e conceito}}\label{quad:aulas_lumi}\\
 \hline
-Módulo & Tema da aula & Conceito trabalhado \\
+\textbf{Módulo} & \textbf{Aulas e conceitos trabalhados} \\
 \hline\hline
-A primeira faísca & Olá, Lumi! & Saída com print \\
+\endfirsthead
+\multicolumn{2}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
 \hline
-A primeira faísca & Um passo de cada vez & Ordem das instruções \\
+\textbf{Módulo} & \textbf{Aulas e conceitos trabalhados} \\
+\hline\hline
+\endhead
+A primeira faísca & \textbf{Olá, Lumi!}: Saída com print.\par \textbf{Um passo de cada vez}: Ordem das instruções.\par \textbf{Seu cartão de visita}: Texto e apresentação de saída. \\
 \hline
-A primeira faísca & Seu cartão de visita & Texto e apresentação de saída \\
+Uma memória para criar & \textbf{Caixinhas de informação}: Declaração e atualização de variáveis.\par \textbf{Valores e operações}: Tipos e operações aritméticas.\par \textbf{Uma compra planejada}: Expressões em situação de orçamento. \\
 \hline
-Uma memória para criar & Caixinhas de informação & Declaração e atualização de variáveis \\
+Escolha seu caminho & \textbf{Verdadeiro ou falso?}: Operadores de comparação e booleanos.\par \textbf{Decisões com if e else}: Desvios com if e else.\par \textbf{O guardião da entrada}: Condições para controle de acesso. \\
 \hline
-Uma memória para criar & Valores e operações & Tipos e operações aritméticas \\
+O poder de repetir & \textbf{Enquanto houver caminho}: Repetição condicional com while.\par \textbf{Repetições com for}: Contagem de zero a N menos um.\par \textbf{Uma soma a cada passo}: Acumulação em repetição. \\
 \hline
-Uma memória para criar & Uma compra planejada & Expressões em situação de orçamento \\
+Pequenas peças, grandes ideias & \textbf{Crie suas ferramentas}: Parâmetros e retorno de funções.\par \textbf{Cada valor no seu lugar}: Visibilidade e sombreamento de variáveis.\par \textbf{Sua calculadora de áreas}: Composição de cálculos em funções. \\
 \hline
-Escolha seu caminho & Verdadeiro ou falso? & Operadores de comparação e booleanos \\
+Da ideia à solução & \textbf{Aprenda com os erros}: Investigação de erros e depurador.\par \textbf{Por dentro do código}: Tokens e AST.\par \textbf{Missão final: placar Lumi}: Integração de função, repetição e decisão. \\
 \hline
-Escolha seu caminho & Decisões com if e else & Desvios com if e else \\
-\hline
-Escolha seu caminho & O guardião da entrada & Condições para controle de acesso \\
-\hline
-O poder de repetir & Enquanto houver caminho & Repetição condicional com while \\
-\hline
-O poder de repetir & Repetições com for & Contagem de zero a N menos um \\
-\hline
-O poder de repetir & Uma soma a cada passo & Acumulação em repetição \\
-\hline
-Pequenas peças, grandes ideias & Crie suas ferramentas & Parâmetros e retorno de funções \\
-\hline
-Pequenas peças, grandes ideias & Cada valor no seu lugar & Visibilidade e sombreamento de variáveis \\
-\hline
-Pequenas peças, grandes ideias & Sua calculadora de áreas & Composição de cálculos em funções \\
-\hline
-Da ideia à solução & Aprenda com os erros & Investigação de erros e depurador \\
-\hline
-Da ideia à solução & Por dentro do código & Tokens e AST \\
-\hline
-Da ideia à solução & Missão final: placar Lumi & Integração de função, repetição e decisão \\
-\hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
+
 \FloatBarrier
+
+\subsubsection{Progressão e persistência}
+
+A aula “Cada valor no seu lugar” aborda visibilidade e sombreamento. Ao relacioná-la
+às funções, deve-se observar a resolução dinâmica de nomes na execução atual,
+descrita na Seção~\ref{sec:semantica_lumi_detalhada}: o comportamento não deve ser
+apresentado como demonstração de escopo léxico completo. A implicação para o
+material e a prioridade de revisão são discutidas na
+Seção~\ref{sec:limites_linguagem_resultados}.
 
 O desbloqueio é sequencial: uma resposta correta conclui a aula disponível e libera a
 seguinte. A revisão de aulas concluídas é permitida, sem duplicar pontos de experiência.
@@ -2134,7 +2263,7 @@ A conclusão depende da pergunta de compreensão, e o desafio no editor permanec
 o protótipo não corrige automaticamente o programa produzido nem utiliza sua execução
 como condição para desbloqueio. Assim, a trilha integra conteúdo guiado e experimentação na IDE.
 
-O mapa que organiza a sequência das aulas será documentado na Figura~\ref{fig:captura-trilha}, preservando os rótulos da versão efetivamente capturada.
+O mapa que organiza a sequência das aulas é apresentado na Figura~\ref{fig:captura-trilha}, preservando os rótulos da versão efetivamente capturada.
 
 \begin{figure}[htbp]
 \centering
@@ -2142,8 +2271,9 @@ O mapa que organiza a sequência das aulas será documentado na Figura~\ref{fig:
 \includegraphics[height=0.5\textheight]{imagens/captura-trilha.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-aula} reserva a apresentação de uma aula, permitindo relacionar conteúdo, exemplo e prática no editor.
+A Figura~\ref{fig:captura-aula} apresenta uma aula, permitindo relacionar conteúdo, exemplo e prática no editor.
 
 \begin{figure}[htbp]
 \centering
@@ -2151,14 +2281,20 @@ A Figura~\ref{fig:captura-aula} reserva a apresentação de uma aula, permitindo
 \includegraphics[height=0.5\textheight]{imagens/captura-aula.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 \subsection{Editor de código com ergonomia móvel}
 
-Um dos principais desafios de usabilidade de IDEs móveis é a limitação do teclado virtual do
-sistema operacional, que não inclui os símbolos especiais mais utilizados em programação
-(parênteses, chaves, operadores de comparação, etc.). No protótipo atual, a ergonomia do editor
+\subsubsection{Digitação e apresentação do código}
+
+Tillmann et al. (2011) e Slany (2014) tratam a criação de programas no telefone
+como uma atividade que exige interação própria para toque. Na Lumi, símbolos
+como parênteses, chaves e operadores motivaram a barra de atalhos: sua
+acessibilidade varia conforme o teclado utilizado. No protótipo atual, a ergonomia do editor
 é tratada por uma área textual própria para código, numeração de linhas, destaque de sintaxe
-baseado em expressões regulares e bloqueio de edição durante a depuração. O controlador
+baseado em expressões regulares e bloqueio de edição durante a depuração.
+
+O controlador
 \texttt{LumiCodeController} diferencia comentários, strings, palavras reservadas e números,
 favorecendo a leitura do programa em telas compactas. O componente \texttt{LumiCodeEditor}
 calcula a altura ocupada pelas linhas e mantém a numeração alinhada mesmo quando o texto
@@ -2168,12 +2304,14 @@ preservando o cursor e a seleção. A interface aplica os temas claro e escuro a
 edição, tokens, AST, console e depuração. As configurações de tema e tamanho da fonte são
 aplicadas pelos \textit{ViewModels} e persistidas por um repositório próprio.
 
+\subsubsection{Modelos e acesso aos controles}
+
 O editor também oferece modelos de código para cenários didáticos recorrentes, como declaração
 de variáveis, condicionais, laços, funções, erro de digitação em identificadores e isolamento de
 escopo. Esses modelos reduzem o tempo necessário para iniciar a experimentação e servem como
 casos demonstrativos das funcionalidades do compilador.
 
-A Figura~\ref{fig:captura-editor} reserva a captura do editor com o teclado aberto, necessária para mostrar a posição da barra de símbolos na tela do aparelho.
+A Figura~\ref{fig:captura-editor} apresenta a captura do editor com o teclado aberto, necessária para mostrar a posição da barra de símbolos na tela do aparelho.
 
 \begin{figure}[htbp]
 \centering
@@ -2181,6 +2319,7 @@ A Figura~\ref{fig:captura-editor} reserva a captura do editor com o teclado aber
 \includegraphics[height=0.5\textheight]{imagens/captura-editor.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 \subsection{Autocompletar sensível ao contexto}
 
@@ -2193,7 +2332,7 @@ antes de sua declaração, em correspondência com seu registro antecipado no mo
 
 O serviço não oferece sugestões dentro de comentários, textos e números, nem durante a
 definição de um novo nome após palavras de declaração. Trata-se de uma varredura local
-baseada em padrões léxicos e controle de escopos, independente do parser e da análise semântica executados na compilação. As regras são cobertas por testes próprios, inclusive
+baseada em padrões léxicos e controle de escopos, independente do analisador sintático e da análise semântica executados na compilação. As regras são cobertas por testes próprios, inclusive
 para parâmetros, variáveis de laço e nomes que deixam de ser visíveis ao sair de um bloco.
 
 A lista aparece junto ao cursor e aceita seleção por toque ou pelas setas do teclado
@@ -2202,7 +2341,7 @@ A inserção substitui o prefixo digitado, posiciona o cursor e acrescenta delim
 quando aplicável, acionando o salvamento automático. A lista respeita os limites visíveis
 do editor e é desativada durante a edição bloqueada pela depuração.
 
-A apresentação da lista de sugestões junto ao cursor será documentada na Figura~\ref{fig:captura-autocompletar}, com o programa que origina os candidatos.
+A apresentação da lista de sugestões junto ao cursor é apresentada na Figura~\ref{fig:captura-autocompletar}, com o programa que origina os candidatos.
 
 \begin{figure}[htbp]
 \centering
@@ -2210,8 +2349,11 @@ A apresentação da lista de sugestões junto ao cursor será documentada na Fig
 \includegraphics[height=0.5\textheight]{imagens/captura-autocompletar.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 \subsection{Diagnósticos e mensagens formativas}
+
+\subsubsection{Representação e apresentação dos erros}
 
 No Luminthor,
 a geração de sugestões utiliza regras determinísticas, como a distância entre
@@ -2221,30 +2363,44 @@ Essa escolha de projeto exige avaliação própria \citeMarceauOnward.
 O Luminthor representa erros por meio do tipo \texttt{CompileError}, que distingue quatro classes:
 erro léxico, erro sintático, erro semântico e erro de execução. Essa classificação é importante
 pedagogicamente porque ajuda o aluno a perceber em que fase o problema ocorreu. Cada erro pode
-carregar posição no código-fonte e informações adicionais, como símbolos esperados pelo parser,
+carregar posição no código-fonte e informações adicionais, como símbolos esperados pelo analisador sintático,
 sugestão semântica ou pilha de chamadas. As mensagens, sugestões e explicações do motor são
 apresentadas em português. Os intervalos de origem e as colunas por caracteres são preservados
 na ponte FFI e utilizados nos indicadores visuais da interface.
 
 Na interface, os diagnósticos são exibidos em cartões com o tipo do erro, linha, coluna, trecho
 do código e marcador visual na posição aproximada da falha. No caso de erros semânticos por nomes
-parecidos, o analisador utiliza distância de Levenshtein para sugerir identificadores próximos,
-implementando o comportamento conhecido como \textit{did you mean}.
+parecidos, o analisador utiliza distância de Levenshtein (1966) para sugerir identificadores próximos,
+implementando o comportamento conhecido como \textit{did you mean}. A sugestão
+do GCC na Figura~\ref{fig:comparativo-diagnosticos}\subref{fig:comparativo-gcc}
+é um exemplo desse mecanismo, também discutido no levantamento de Becker et al.
+(2019).
+
+\subsubsection{Detecção de divisão por zero}
 
 A versão atual do motor detecta divisão e resto por zero em dois níveis. O analisador
 semântico calcula expressões numéricas formadas por literais e constantes com
-inicializadores determináveis; se o divisor é zero, a interface de programação de aplicações (API, do inglês \textit{Application Programming Interface}) não inicia a interpretação.
+inicializadores determináveis; se o divisor é zero, o motor não inicia a interpretação.
 Para \texttt{var divisor = 0; print(1 / divisor);}, o valor de uma variável
 mutável não é propagado nessa análise: a falha aparece no interpretador, podendo
-preservar passos anteriores. O tratamento estático foi incorporado em 12/11/2026, durante a coleta; por isso,
+preservar passos anteriores.
+
+O tratamento estático foi incorporado em 12/11/2026, durante a coleta; por isso,
 nem todos os participantes utilizaram uma versão com esse recurso. Essa distinção complementa a descrição do
-pipeline e alinha o capítulo ao Apêndice~\ref{ape:manual_usuario}.
+fluxo: uma instalação feita antes de 12/11 pode produzir diagnóstico
+apenas em execução nos casos que a versão final rejeita antecipadamente.
+
+\subsubsection{Catálogo e exemplos na interface}
 
 Os Quadros~\ref{quad:regras} e~\ref{quad:diagnosticos_execucao} apresentam programas
 e a mensagem principal exata retornada pelo motor. A inspeção de
 \path{console_panel.dart} confirmou que o cartão usa o campo \texttt{message},
 com tipo, posição e elementos adicionais apresentados separadamente. Os textos
-abaixo não são paráfrases de explicações pedagógicas nem capturas do APK.
+são transcrições do retorno do motor da versão final documentada no
+Apêndice~\ref{ape:manual_tecnico}. As capturas registram a apresentação da
+interface; diferenças de texto entre uma captura e o catálogo devem ser lidas
+considerando a atualização do motor durante a coleta, descrita na
+Seção~\ref{sec:ameacas_validade}.
 
 \begin{quadro}[htb]
 \centering
@@ -2252,17 +2408,17 @@ abaixo não são paráfrases de explicações pedagógicas nem capturas do APK.
 \footnotesize
 \begin{tabular}{|P{1.8cm}|P{4.4cm}|P{6.5cm}|}
 \hline
-Categoria & Programa que provoca a falha & Mensagem principal exata \\
+\textbf{Categoria} & \textbf{Programa que provoca a falha} & \textbf{Mensagem principal exata} \\
 \hline\hline
-Léxico & \texttt{var x = @;} & Caractere ou literal inválido: '@' \\
+Léxico & \texttt{var x = @;} & Caractere ou literal inválido: \textquotesingle{}@\textquotesingle{} \\
 \hline
-Sintático & \texttt{print(1;} & Esperado ')', mas foi encontrado ';' \\
+Sintático & \texttt{print(1;} & Esperado \textquotesingle{})\textquotesingle{}, mas foi encontrado \textquotesingle{};\textquotesingle{} \\
 \hline
-Semântico & \texttt{var pontos = 8; print(pntos);} & A variável 'pntos' não foi declarada \\
+Semântico & \texttt{var pontos = 8; print(pntos);} & A variável \textquotesingle{}pntos\textquotesingle{} não foi declarada \\
 \hline
-Semântico & \texttt{const x = 1; x = 2;} & Não é possível atribuir um valor à variável imutável 'x' \\
+Semântico & \texttt{const x = 1; x = 2;} & Não é possível atribuir um valor à variável imutável \textquotesingle{}x\textquotesingle{} \\
 \hline
-Semântico & \texttt{fn f(a) \{ return a; \} print(f());} & A função 'f' espera 1 argumento(s), mas recebeu 0 \\
+Semântico & \texttt{fn f(a) \{ return a; \} print(f());} & A função \textquotesingle{}f\textquotesingle{} espera 1 argumento(s), mas recebeu 0 \\
 \hline
 Semântico & \texttt{print(1 / 0);} & Divisão por zero: o divisor desta divisão é sempre 0 \\
 \hline
@@ -2278,13 +2434,13 @@ Semântico & \texttt{print(1 / 0);} & Divisão por zero: o divisor desta divisã
 \footnotesize
 \begin{tabular}{|P{1.8cm}|P{4.4cm}|P{6.5cm}|}
 \hline
-Categoria & Programa que provoca a falha & Mensagem principal exata \\
+\textbf{Categoria} & \textbf{Programa que provoca a falha} & \textbf{Mensagem principal exata} \\
 \hline\hline
 Execução & \texttt{var divisor = 0; print(1 / divisor);} & Divisão por zero \\
 \hline
 Execução & \texttt{var d = 0; print(1 \% d);} & Resto da divisão por zero \\
 \hline
-Execução & \texttt{var x; print(x + 1);} & Não é possível aplicar o operador '+' aos tipos nulo e inteiro \\
+Execução & \texttt{var x; print(x + 1);} & Não é possível aplicar o operador \textquotesingle{}+\textquotesingle{} aos tipos nulo e inteiro \\
 \hline
 Execução & \texttt{while true \{ var x = 1; \}} & Limite de execução atingido (10000 passos). Verifique se há uma repetição infinita. \\
 \hline
@@ -2297,10 +2453,10 @@ Execução & \texttt{while true \{ var x = 1; \}} & Limite de execução atingid
 O primeiro caso léxico também produz um erro sintático subsequente, conforme
 explicado na Seção~\ref{sec:recuperacao_sugestoes}; o catálogo mostra sua primeira
 mensagem. Para o nome \texttt{pntos}, o campo separado de sugestão contém
-``Você quis dizer 'pontos'?''. Na atribuição à constante, contém
-``Use 'var' no lugar de 'const' para permitir alterações''. As capturas a seguir mostram o texto, a posição e os controles de cada diagnóstico.
+``Você quis dizer \textquotesingle{}pontos\textquotesingle{}?''. Na atribuição à constante, contém
+``Use \textquotesingle{}var\textquotesingle{} no lugar de \textquotesingle{}const\textquotesingle{} para permitir alterações''. As capturas a seguir mostram o texto, a posição e os controles de cada diagnóstico.
 
-A Figura~\ref{fig:captura-lexico} reserva o exemplo de uma falha no reconhecimento de caracteres, com a posição apresentada pelo motor.
+A Figura~\ref{fig:captura-lexico} apresenta um exemplo de uma falha no reconhecimento de caracteres, com a posição apresentada pelo motor.
 
 \begin{figure}[htbp]
 \centering
@@ -2308,8 +2464,9 @@ A Figura~\ref{fig:captura-lexico} reserva o exemplo de uma falha no reconhecimen
 \includegraphics[height=0.5\textheight]{imagens/captura-lexico.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-sintatico} reserva o registro de um delimitador ausente, relacionando o programa inserido ao diagnóstico sintático.
+A Figura~\ref{fig:captura-sintatico} apresenta o registro de um delimitador ausente, relacionando o programa inserido ao diagnóstico sintático.
 
 \begin{figure}[htbp]
 \centering
@@ -2317,8 +2474,9 @@ A Figura~\ref{fig:captura-sintatico} reserva o registro de um delimitador ausent
 \includegraphics[height=0.5\textheight]{imagens/captura-sintatico.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-semantico} reserva um caso de nome não declarado com identificador semelhante, para documentar a sugestão produzida pelo analisador.
+A Figura~\ref{fig:captura-semantico} apresenta um caso de nome não declarado com identificador semelhante, para documentar a sugestão produzida pelo analisador.
 
 \begin{figure}[htbp]
 \centering
@@ -2326,8 +2484,9 @@ A Figura~\ref{fig:captura-semantico} reserva um caso de nome não declarado com 
 \includegraphics[height=0.5\textheight]{imagens/captura-semantico.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-execucao} reserva a ocorrência de divisão por variável com valor zero durante a interpretação, distinguindo-a da análise de constantes.
+A Figura~\ref{fig:captura-execucao} apresenta a ocorrência de divisão por variável com valor zero durante a interpretação, distinguindo-a da análise de constantes.
 
 \begin{figure}[htbp]
 \centering
@@ -2335,8 +2494,9 @@ A Figura~\ref{fig:captura-execucao} reserva a ocorrência de divisão por variá
 \includegraphics[height=0.5\textheight]{imagens/captura-execucao.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-tokens} reserva a visualização dos tokens do programa indicado, permitindo conferir lexemas, categorias e posições.
+A Figura~\ref{fig:captura-tokens} apresenta a visualização dos tokens do programa indicado, permitindo conferir lexemas, categorias e posições.
 
 \begin{figure}[htbp]
 \centering
@@ -2344,8 +2504,9 @@ A Figura~\ref{fig:captura-tokens} reserva a visualização dos tokens do program
 \includegraphics[height=0.5\textheight]{imagens/captura-tokens.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
-A Figura~\ref{fig:captura-ast} reserva a árvore exibida pelo aplicativo para o mesmo programa da captura de tokens, permitindo confrontar o resultado com o esquema conceitual da AST.
+A Figura~\ref{fig:captura-ast} apresenta a árvore exibida pelo aplicativo para o mesmo programa da captura de tokens, permitindo confrontar o resultado com o esquema conceitual da AST.
 
 \begin{figure}[htbp]
 \centering
@@ -2353,18 +2514,24 @@ A Figura~\ref{fig:captura-ast} reserva a árvore exibida pelo aplicativo para o 
 \includegraphics[height=0.5\textheight]{imagens/captura-ast.png}
 \fonte{O autor (2026).}
 \end{figure}
+\FloatBarrier
 
 \subsection{Depurador visual (teste de mesa digital)}
 
-O depurador visual é uma das principais contribuições do Luminthor. Inspirado na técnica de teste
-de mesa, em que o aluno simula manualmente a execução de um programa acompanhando o estado de
-cada variável, o depurador digitaliza essa prática e a torna interativa. O interpretador registra
+O depurador visual torna interativo o acompanhamento de estados descrito na
+Seção~\ref{sec:visualizacao_programas}, articulando-se à máquina nocional
+discutida por Sorva (2013). No questionário, U07 recebeu sete notas 5 e uma nota 4,
+mesma distribuição de U08 (Tabela~\ref{tab:usabilidade_participantes}); essa
+avaliação favorável se restringe à percepção declarada. O interpretador registra
 um vetor de passos, e cada passo contém linha, coluna, ação realizada, descrição textual,
 variáveis visíveis, variáveis agrupadas por escopo, profundidade, pilha de chamadas e eventual
 saída produzida. A apresentação separa escopo global, escopos de blocos e escopos de funções,
 preservando os nomes sombreados. O tipo exibido corresponde ao valor em tempo de execução.
 
-Durante a execução passo a passo, o sistema exibe:
+\FloatBarrier
+\subsubsection{Estados e navegação}
+
+Durante a consulta aos passos registrados, o sistema exibe:
 
 \begin{alineas}
     \item contador de progresso, indicando o passo atual e o total de passos registrados;
@@ -2379,7 +2546,7 @@ Essa estratégia permite que o estudante observe relações que normalmente fica
 terminal: quando uma variável nasce, quando muda de valor, quando deixa de estar visível por
 causa do escopo e como chamadas de função alteram a pilha de execução.
 
-A Figura~\ref{fig:captura-depurador} reserva um estado do depurador com chamada de função, para documentar a separação dos escopos e sua relação com a pilha.
+A Figura~\ref{fig:captura-depurador} apresenta um estado do depurador com chamada de função, para documentar a separação dos escopos e sua relação com a pilha.
 
 \begin{figure}[htbp]
 \centering
@@ -2393,13 +2560,19 @@ A Figura~\ref{fig:captura-depurador} reserva um estado do depurador com chamada 
 \label{sec:custo_rastro}
 
 Cada \texttt{record\_step} copia o mapa de variáveis visíveis, os mapas separados
-por escopo e a pilha de chamadas. Para $P$ passos e até $V$ vínculos de tamanho
+por escopo e a pilha de chamadas. Para $T$ passos e até $B$ vínculos de tamanho
 limitado em cada estado, o custo dessas cópias e do armazenamento cresce como
-$\mathcal{O}(PV)$. O tamanho dos textos, as descrições e a profundidade das chamadas
+$\mathcal{O}(TB)$. O tamanho dos textos, as descrições e a profundidade das chamadas
 acrescentam custo; os mapas agregado e por escopo duplicam parte da informação.
 Além disso, o resultado do interpretador clona o vetor de passos, aumentando
 a memória de pico. Essa análise decorre das operações de cópia no código;
-não é uma medição de memória em bytes.
+não é uma medição de memória em bytes. Por exemplo, 10.000 estados com três
+vínculos por estado representam 30.000 cópias de vínculos em um único conjunto
+de mapas; o mapa agregado e os mapas por escopo acrescentam duplicação. Essa
+contagem não determina bytes, pois os valores podem ter tamanhos diferentes.
+No ensaio com uma variável, o custo de cerca de 2~kB por passo é compatível com
+crescimento aproximadamente linear quando $B$ permanece limitado
+(Tabela~\ref{tab:medicoes_memoria}).
 
 O padrão de 10.000 passos é aplicado a eventos do rastro, incluindo avaliações
 de controle, e não equivale a 10.000 linhas do programa. Ele pode interromper
@@ -2412,10 +2585,28 @@ não foi implementada nem comparada com o rastro atual.
 % -------------------------------------------------------------------------------------------------
 
 A validação técnica do protótipo combina testes do motor, das regras do aplicativo, da ponte
-FFI e da interface. Os módulos Rust incluem testes unitários para lexer, parser, analisador
+FFI e da interface. Os módulos Rust incluem testes unitários para analisador léxico, analisador sintático, analisador
 semântico, ambiente de execução, interpretador e API pública. Esses testes verificam
 propriedades como tokenização correta, geração de AST, execução de expressões, comportamento
 de escopos, chamadas de função, divisão por zero e interrupção de laços com limite de passos.
+
+Em Rust, um teste unitário é uma função anotada com \texttt{\#[test]}, executada
+pelo Cargo, com asserções sobre o resultado esperado (Klabnik; Nichols; Krycho,
+2026, cap.~11). O Código~\ref{cod:teste_unitario}, extraído de \path{rust_core/src/api.rs}, verifica a
+quantidade de tokens e a ausência de erros.
+
+\begin{codigo}[htbp]
+\legenda[cod:teste_unitario]{Teste unitário do analisador léxico no motor Rust}
+\begin{lstlisting}[language=RustLumi,numbers=none]
+#[test]
+fn test_tokenize_only() {
+    let (tokens, errors) = tokenize_only("var x = 42");
+    assert!(errors.is_empty());
+    assert_eq!(tokens.len(), 4);
+}
+\end{lstlisting}
+\fonteautor
+\end{codigo}
 
 No aplicativo Dart, testes de domínio, repositórios e \textit{ViewModels} verificam
 transições dos documentos, migração do rascunho anterior, recuperação de entradas válidas,
@@ -2426,8 +2617,7 @@ dos símbolos em cada escopo.
 
 Nos testes de integração Flutter/Rust, o arquivo \texttt{test/engine\_test.dart} inicializa
 a biblioteca nativa \texttt{libide\_engine.so} e valida chamadas reais via FFI, como
-\texttt{tokenizeOnly} e \texttt{processSource}. Essa etapa verifica que os dados produzidos
-pelo motor Rust chegam corretamente ao código Dart. Também executa os modelos da Home e
+\texttt{tokenizeOnly} e \texttt{processSource}, e executa os modelos da Home e
 todos os exemplos das 18 aulas, comparando suas saídas com as apresentadas no material didático.
 
 Os testes de interface Flutter utilizam os provedores de estado para verificar a Home,
@@ -2436,13 +2626,11 @@ criação e importação de arquivos, salvamento, exportação e navegação. Os
 de linhas, destaque durante a depuração, escopos, saída acumulada e legibilidade nos dois
 temas. Há ainda verificações de desbloqueio de aulas, preservação do arquivo de prática,
 texto ampliado, sugestões por toque e teclado, configurações, rotas e reprodução das
-animações de abertura. A integração com a biblioteca Rust é validada separadamente pelos
-testes reais de FFI em \texttt{engine\_test.dart}.
+animações de abertura.
 
-Os critérios adotados para considerar uma iteração válida são: compilação do motor Rust
-sem erros, passagem da suíte Flutter, funcionamento da ponte FFI, exibição correta dos tokens,
-geração da AST quando a sintaxe é válida, produção de diagnósticos quando há falhas e
-navegação consistente pelo rastro de execução no depurador visual.
+A Tabela~\ref{tab:validacao_tecnica} registra os resultados da verificação final, e o
+Quadro~\ref{quad:categorias_testes} relaciona as responsabilidades aos casos
+que verificam tokens, AST, diagnósticos, FFI e navegação pelo rastro.
 
 \input{capitulos/verificacao-complementar}
 
@@ -2454,14 +2642,15 @@ transferidos e as ligações Dart. O projeto enfrentou essa exigência com um
 contrato estruturado de resultados, geração da ponte \texttt{flutter\_rust\_bridge},
 alinhamento de sua versão e localização da biblioteca empacotada. A inicialização
 apresenta falhas de armazenamento ou de FFI, e os testes de integração exercitam chamadas
-reais ao motor. Isso reduz a dependência de verificações apenas visuais da interface.
+reais ao motor (\path{test/engine_test.dart}, Quadro~\ref{quad:categorias_testes}).
 
 Outra dificuldade foi preservar posições de erro em textos acentuados e alinhar linhas
 lógicas do código com suas quebras visuais no celular. Os deslocamentos em bytes foram
 mantidos para recortar o código Rust, enquanto as colunas apresentadas são calculadas em
 caracteres Unicode. No editor, o cálculo da altura das linhas mantém a numeração e o
 destaque da depuração alinhados ao texto quebrado. Testes com acentos, linhas longas e
-larguras reduzidas verificam esses comportamentos.
+larguras reduzidas verificam esses comportamentos em
+\path{test/editor_debugger_test.dart} e \path{test/engine_test.dart}.
 
 A inspeção de memória também exigiu distinguir variáveis de mesmo nome em escopos
 aninhados e conservar a saída correspondente ao passo selecionado. A solução foi
@@ -2469,9 +2658,8 @@ registrar instantâneos dos escopos no rastro, em vez de depender somente de um 
 agregado de variáveis, e reconstruir a saída acumulada até o índice escolhido.
 Na persistência, a edição atualiza o estado em memória e solicita gravação local; a
 conclusão de aulas aguarda a gravação antes de conceder progresso. Um controle de
-revisão descarta resultados de compilação que chegam após uma alteração do código.
-Essas decisões tratam dificuldades concretas de sincronização e representação,
-sem eliminar a necessidade de observar sua adequação no uso real.
+revisão descarta resultados de compilação que chegam após uma alteração do código
+(\path{test/editor_debugger_test.dart} e \path{test/unit/}).
 
 \chapter{Resultados e Discussão}
 \label{cap:resultados}
@@ -2486,34 +2674,38 @@ um formulário sobre perfil, instalação, tarefas práticas e percepção de us
 
 A verificação final do protótipo aprovou todos os testes automatizados: 68 testes
 do motor Rust e 162 testes Flutter, que abrangem regras em Dart, chamadas reais da
-ponte FFI e testes de widgets, sem falhas. A análise estática do código Flutter não
+ponte FFI e testes de \textit{widgets}, sem falhas. A análise estática do código Flutter não
 apontou problemas. A Tabela~\ref{tab:validacao_tecnica} reúne esses resultados e a
 cobertura de código medida na mesma versão; o ambiente, os comandos e os
-identificadores da versão estão no Apêndice~\ref{ape:manual_tecnico}.
+identificadores da versão estão no Apêndice~\ref{ape:manual_tecnico}. A versão
+final corresponde ao commit identificado nesse apêndice, e seus testes não
+comprovam a identidade do APK utilizado por cada participante.
 
 \begin{table}[htb]
 \centering
 \legenda[tab:validacao_tecnica]{Resultados da verificação automatizada da versão final}
 \footnotesize
-\begin{tabular}{P{4.3cm}P{4.2cm}P{4.3cm}}
+\begin{tabular}{P{7.0cm}P{1.8cm}P{2.0cm}P{2.4cm}}
 \toprule
-Indicador & Resultado & Escopo \\
+\textbf{Indicador} & \textbf{Total} & \textbf{Resultado} & \textbf{Proporção (\%)} \\
 \midrule
-Testes Rust & 68 aprovados, sem falhas & Lexer, parser, semântico, interpretador e API \\
-Testes Flutter & 162 aprovados, sem falhas & Domínio, widgets e FFI real \\
-Análise estática Flutter & Nenhum problema & Código Dart do aplicativo \\
-Cobertura Dart (linhas) & 3.785 de 4.588; 82,50\% & 71 arquivos \\
-Cobertura Dart sem ligações geradas & 3.569 de 3.936; 90,68\% & 63 arquivos \\
-Cobertura Rust (linhas) & 2.053 de 2.611; 78,63\% & Motor, sem ligações geradas e CLI \\
-Cobertura Rust (funções) & 207 de 225; 92,00\% & Mesmo recorte \\
-Cobertura Rust (ramos) & 156 de 222; 70,27\% & Mesmo recorte \\
+Testes Rust aprovados & 68 & 68 & 100,00 \\
+Testes Flutter aprovados & 162 & 162 & 100,00 \\
+Cobertura Dart (linhas) & 4.588 & 3.785 & 82,50 \\
+Cobertura Dart sem ligações geradas & 3.936 & 3.569 & 90,68 \\
+Cobertura Rust (linhas) & 2.611 & 2.053 & 78,63 \\
+Cobertura Rust (funções) & 225 & 207 & 92,00 \\
+Cobertura Rust (ramos) & 222 & 156 & 70,27 \\
 \bottomrule
 \end{tabular}
 \vspace{0.2cm}
-\fonteautor
+\fonte{O autor (2026). Resultado indica casos aprovados nos testes e elementos cobertos nas demais linhas.}
 \end{table}
 \FloatBarrier
 
+O recorte Dart contém 71 arquivos; sem as ligações geradas, são 63. A cobertura
+Rust exclui as ligações geradas e a CLI. Os testes Rust abrangem as fases do
+motor e a API; os Flutter abrangem domínio, \textit{widgets} e chamadas reais da FFI.
 Os casos verificados abrangem posições Unicode, diagnósticos, nomes sombreados, saída
 acumulada no rastro, editor em dimensões móveis, progressão da trilha, exemplos das aulas,
 autocompletar por escopo, recuperação de documentos, aviso de falha de gravação,
@@ -2524,6 +2716,8 @@ programas foram executados pela CLI, com registro de fonte, saída, diagnóstico
 rastro; eles documentam os exemplos do Capítulo~\ref{cap:desenvolvimento}.
 
 \input{capitulos/medicoes-motor}
+
+\input{capitulos/reproducao-t3}
 
 \section{Resultados da Avaliação com Participantes}
 \label{sec:resultados_usuarios}
@@ -2541,6 +2735,9 @@ Entre os oito usuários, cinco declararam experiência além do nível introdut�
 se distribuíram entre disciplina introdutória concluída, disciplina em andamento e
 ausência de estudo prévio de lógica ou programação. Quanto ao tempo de contato, seis
 dos oito usuários informaram mais de 12 meses e dois dos oito, menos de três meses.
+O recorte analítico de iniciantes adota exclusivamente o tempo de contato de
+P03: menos de três meses, com duas pessoas. As três pessoas sem experiência além
+do nível introdutório correspondem a outra classificação, registrada em P02.
 
 
 \begin{table}[htb]
@@ -2549,7 +2746,7 @@ dos oito usuários informaram mais de 12 meses e dois dos oito, menos de três m
 \small
 \begin{tabular}{P{7.0cm}P{3.1cm}P{3.1cm}}
 \toprule
-Situação declarada & Consentidos, $n=11$ & Abriram o app, $n=8$ \\
+\textbf{Situação declarada} & \textbf{Consentidos, $n=11$} & \textbf{Abriram o app, $n=8$} \\
 \midrule
 Experiência além do nível introdutório & 6 de 11 & 5 de 8 \\
 Disciplina introdutória cursada recentemente & 2 de 11 & 1 de 8 \\
@@ -2570,26 +2767,28 @@ em outro dispositivo. Os aparelhos informados foram das marcas Xiaomi, Samsung, 
 \label{sec:resultados_tarefas}
 
 A T1 recebeu resposta de seis dos oito usuários, enquanto T2 e T3 receberam resposta
-de cinco dos oito, cada. A Tabela~\ref{tab:respostas_tarefas} distingue preenchimento e ausência.
+de cinco dos oito, cada. O Quadro~\ref{tab:respostas_tarefas} distingue preenchimento e ausência.
 Como o formulário permitia deixar em branco uma atividade não realizada, as ausências
 não foram convertidas em erros ou falhas técnicas.
 
-\begin{table}[htb]
+\begin{quadro}[htb]
 \centering
 \legenda[tab:respostas_tarefas]{Preenchimento dos campos das tarefas entre os oito usuários}
 \small
-\begin{tabular}{P{1.2cm}P{2.4cm}P{2.4cm}P{7.0cm}}
-\toprule
-Tarefa & Com resposta & Sem registro & Evidências presentes nos relatos \\
-\midrule
+\begin{tabular}{|P{1.2cm}|P{2.0cm}|P{2.0cm}|P{7.4cm}|}
+\hline
+\textbf{Tarefa} & \textbf{Com resposta} & \textbf{Sem registro} & \textbf{Evidências presentes nos relatos} \\
+\hline\hline
 T1 & 6 de 8 & 2 de 8 & Cinco registros apresentam o par 5 e 10; um apresenta apenas 10. \\
+\hline
 T2 & 5 de 8 & 3 de 8 & Três identificam o problema com parêntese; um traz código corrigido e saída 15; um informa somente 15. \\
+\hline
 T3 & 5 de 8 & 3 de 8 & Três identificam divisão por zero, um relata diagnóstico diferente e um informa somente 4. \\
-\bottomrule
+\hline
 \end{tabular}
 \vspace{0.2cm}
 \fonte{Dados da pesquisa (2026).}
-\end{table}
+\end{quadro}
 \FloatBarrier
 
 Na T1, quatro respostas registraram 5 e 10 em linhas separadas e uma informou explicitamente
@@ -2611,8 +2810,6 @@ Esse valor é compatível com a escolha de outro divisor, já que a saída depen
 Os relatos mostram reconhecimento de elementos relevantes dos diagnósticos e duas
 tentativas de correção em código compatíveis com T2 e T3. Como as tarefas eram opcionais e de resposta livre, os registros nem sempre detalham todas as etapas pedidas, sobretudo a inspeção de memória no depurador.
 
-\input{capitulos/reproducao-t3}
-
 \subsection{Percepção de usabilidade}
 \label{sec:usabilidade_resultados}
 
@@ -2626,9 +2823,10 @@ respondentes, sem calcular uma nota global para o instrumento próprio.
 \legenda[tab:usabilidade_participantes]{Distribuição das respostas de usabilidade por item, com oito respostas válidas}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{P{5.4cm}ccccccc}
+\begin{tabular}{P{5.8cm}cccccP{1.65cm}P{1.7cm}}
 \toprule
-Item & 1 & 2 & 3 & 4 & 5 & Mediana & Notas 4 ou 5 \\
+\textbf{Item} & \multicolumn{5}{c}{Frequência por nota} & \textbf{Mediana} & \shortstack{\textbf{Notas}\\\textbf{4 ou 5}} \\
+ & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & & \\
 \midrule
 U01: aprender os controles & 0 & 0 & 2 & 1 & 5 & 5,0 & 6 de 8 \\
 U02: localizar o erro & 0 & 0 & 0 & 4 & 4 & 4,5 & 8 de 8 \\
@@ -2649,10 +2847,9 @@ U02, U03, U05, U07 e U08 receberam concordância dos oito usuários. O depurador
 adequação da interface ao celular tiveram sete respostas de concordância total cada.
 Os itens relativos à aprendizagem dos controles, à compreensão dos termos e à correção
 sem explicação adicional tiveram seis respostas favoráveis e duas neutras cada.
-\paragraph*{Sinal específico dos iniciantes}
 As duas respostas neutras de U01, U04 e U06 são das duas pessoas com menos de três meses de contato com programação; as outras seis atribuíram 4 ou 5 a esses itens. Esse é o
 recorte diretamente relacionado aos iniciantes e o menos favorável da escala,
-embora as medianas gerais continuem altas. Sugere priorizar aprendizagem dos
+embora as medianas gerais continuem altas. Esse resultado sugere priorizar a aprendizagem dos
 controles, compreensão dos termos e apoio à correção independente. Dois casos não
 sustentam comparação estatística entre níveis de experiência, mas ajudam a definir
 as próximas observações.
@@ -2673,15 +2870,15 @@ Quadro~\ref{quad:temas_comentarios} sintetiza os temas de melhoria, que não sã
 
 \begin{quadro}[htb]
 \centering
-\legenda[quad:temas_comentarios]{Temas de melhoria presentes nos comentários de quatro usuários}
+\legenda[quad:temas_comentarios]{Temas de melhoria presentes nos comentários dos usuários}
 \small
 \begin{tabular}{|p{3.5cm}|p{1.6cm}|p{7.9cm}|}
 \hline
-Tema & Pessoas & Conteúdo dos relatos \\
+\textbf{Tema} & \textbf{Pessoas} & \textbf{Conteúdo dos relatos} \\
 \hline\hline
 Navegação e descoberta dos controles & 2 & Dificuldade para executar ações ou sair de uma tela e para localizar o depurador e compreender o rótulo Trace. \\
 \hline
-Explicações didáticas & 1 & Necessidade de calibrar extensão e clareza das explicações para apoiar a compreensão do conteúdo. \\
+Explicações didáticas & 1 & Necessidade de calibrar extensão e clareza das explicações para apoiar a compreensão do~conteúdo. \\
 \hline
 Diagnóstico de divisão por zero & 1 & Relato de que o exercício apresentou indicação ligada a parêntese ou à linha, sem comunicar a divisão por zero esperada. \\
 \hline
@@ -2696,44 +2893,44 @@ Digitação em tela pequena & 1 & Dificuldade para inserir código no celular e 
 \input{capitulos/comentarios-integrais}
 
 O relato de dificuldade para identificar o controle Trace aponta um problema de
-nomenclatura de uma função valorizada na escala de usabilidade. Isso sustenta a revisão do rótulo e da
+nomenclatura de uma função bem avaliada na escala de usabilidade. Isso sustenta a revisão do rótulo e da
 orientação para iniciar a depuração. A dificuldade de digitação também merece atenção, mesmo com avaliações favoráveis sobre a adequação geral da interface.
 
 O relato divergente em T3 reaparece no comentário sobre o diagnóstico de divisão por
-zero. A reprodução no motor, na Seção~\ref{sec:reproducao_t3}, aponta como explicação mais provável o acréscimo do programa de T3 ao de T2 sem correção, caso em que o erro sintático de T2 é exibido antes.
+zero. A reprodução no motor, na Seção~\ref{sec:reproducao_t3}, mostrou que o acréscimo
+do programa T3 ao T2 sem correção produz o erro sintático anterior. Esse cenário
+é compatível com o relato, mas o código inserido não foi registrado e a
+explicação permanece uma hipótese.
 
 \input{capitulos/discussao-resultados}
 
-\chapter{Conclusão}
-\label{cap:conclusao}
-
-O trabalho resultou no Luminthor, um ambiente Android que integra a linguagem
-Lumi, um motor Rust e uma interface Flutter. O artefato reúne edição de código,
-análise, diagnósticos em português, inspeção de tokens e AST e depuração por
-rastro navegável. Inclui gestão local de arquivos e a Trilha Lumi, com seis
-módulos e 18 aulas. A verificação final aprovou 68 testes Rust e 162 testes
-Flutter, e a avaliação exploratória registrou percepção favorável entre os
-oito usuários que declararam abrir o aplicativo.
-
-\section{Alcance dos objetivos e resposta à pergunta de pesquisa}
+\section{Atendimento dos Objetivos}
+\label{sec:atendimento_objetivos}
 
 O Quadro~\ref{quad:objetivos_evidencias} avalia cada objetivo específico da
 Introdução. ``Atingido'' indica entrega no escopo especificado.
-A avaliação do artefato integra o enquadramento em pesquisa orientada a projeto
-apresentado por Hevner et al. (2004), discutido no Capítulo~\ref{cap:metodologia}.
+“Atingido parcialmente” indica uma entrega com limites relevantes para o
+objetivo, detalhados na coluna de evidências.
 
-\begin{quadro}[htb]
-\centering
-\legenda[quad:objetivos_evidencias]{Objetivos específicos, evidências e situação}
-\footnotesize
-\renewcommand{\arraystretch}{1.1}
-\begin{tabular}{|P{4.0cm}|P{6.8cm}|P{2.5cm}|}
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{4.0cm}|P{6.8cm}|P{2.5cm}|}
+\caption[\MakeTextUppercase{Objetivos específicos, evidências e situação}]{\MakeTextUppercase{Objetivos específicos, evidências e situação}}\label{quad:objetivos_evidencias}\\
 \hline
-Objetivo específico & Evidência e alcance & Situação \\
+\textbf{Objetivo específico} & \textbf{Evidência e alcance} & \textbf{Situação} \\
 \hline\hline
-(a) Projetar editor para toque, com realce, linhas, autocompletar, modelos e visualizações. & Recursos descritos no Desenvolvimento e casos de widgets, Seção~\ref{sec:categorias_testes}. & Atingido \\
+\endfirsthead
+\multicolumn{3}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
 \hline
-(b) Especificar a sintaxe da Lumi e distinguir palavras reservadas de mensagens em português. & Código~\ref{cod:gramatica}, regras léxicas e decisões do parser, Seções~\ref{sec:lexico_lumi_detalhado} e~\ref{sec:decisoes_parser}. & Atingido \\
+\textbf{Objetivo específico} & \textbf{Evidência e alcance} & \textbf{Situação} \\
+\hline\hline
+\endhead
+(a) Projetar editor para toque, com realce, linhas, autocompletar, modelos e visualizações. & Recursos implementados e casos de \textit{widgets}, Seção~\ref{sec:categorias_testes}. & Atingido \\
+\hline
+(b) Especificar a sintaxe da Lumi e distinguir palavras reservadas de mensagens em português. & Código~\ref{cod:gramatica}, regras léxicas e decisões do analisador sintático, Seções~\ref{sec:lexico_lumi_detalhado} e~\ref{sec:decisoes_parser}. O resumo EBNF é ambíguo e não constitui gramática LL($k$). & Atingido parcialmente \\
 \hline
 (c) Construir e integrar análises e interpretador locais em Android. & Motor local, ponte FFI e testes com a biblioteca nativa, Seção~\ref{sec:validacao_tecnica}; aplicativo instalado e aberto por oito participantes. & Atingido \\
 \hline
@@ -2741,60 +2938,56 @@ Objetivo específico & Evidência e alcance & Situação \\
 \hline
 (e) Implementar depurador com valores, escopos e pilha. & Rastro navegável implementado; programa e estados no Quadro~\ref{quad:rastro_exemplo}. & Atingido \\
 \hline
-(f) Avaliar exploratoriamente a usabilidade percebida, os diagnósticos e o uso inicial do depurador. & Oito usuários e oito itens, Tabela~\ref{tab:usabilidade_participantes}; tarefas e comentários, Tabela~\ref{tab:respostas_tarefas} e Quadro~\ref{quad:temas_comentarios}. & Atingido \\
+(f) Avaliar, em caráter exploratório e por questionário, a percepção dos participantes sobre a usabilidade do aplicativo, a clareza dos diagnósticos e o apoio do depurador. & Respostas de oito participantes aos itens U01--U08 (Tabela~\ref{tab:usabilidade_participantes}) e comentários abertos (Quadro~\ref{quad:temas_comentarios}). Avaliação restrita à percepção declarada; os relatos de T3 não documentam o estado do depurador e não houve observação direta. A percepção foi levantada, mas a evidência sobre o uso do recurso é incompleta. & Atingido parcialmente \\
 \hline
-(g) Integrar a Trilha Lumi ao editor. & Seis módulos e 18 aulas no Quadro~\ref{quad:aulas_lumi}; progressão e abertura de programas descritas no Desenvolvimento. & Atingido \\
+(g) Integrar a Trilha Lumi ao editor. & Seis módulos e 18 aulas no Quadro~\ref{quad:aulas_lumi}; progressão e abertura de programas descritas na Seção~\ref{sec:trilha_lumi}. & Atingido \\
 \hline
 (h) Implementar criação, salvamento, importação e exportação locais. & Funcionalidades implementadas, com aviso de falha de gravação, e casos na Seção~\ref{sec:categorias_testes}. & Atingido \\
 \hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
+
 \FloatBarrier
 
-A resposta à pergunta de pesquisa é desenvolver a IDE móvel pela integração de
-uma interface Flutter com um motor Rust compilado para o aparelho, mediante
-FFI, fazendo o motor retornar os artefatos da análise, os diagnósticos e o rastro
-da interpretação para inspeção na interface. A edição e a gestão local de
-programas, associadas à Trilha Lumi, completam o fluxo de prática. Essa arquitetura
-foi concretizada no Luminthor e documentada com programas reproduzíveis, casos
-automatizados e um levantamento exploratório de percepção de uso em Android.
+\chapter{Conclusão}
+\label{cap:conclusao}
 
-\section{Contribuições e limitações}
+O trabalho desenvolveu o Luminthor, um ambiente Android que integra linguagem
+didática, edição, análise, diagnósticos em português e inspeção da execução com
+processamento local. A verificação técnica e a avaliação exploratória sustentam
+a viabilidade dessa integração e registram percepção favorável de uso, dentro
+dos limites documentados.
 
-A contribuição tecnológica integra linguagem textual, motor local, editor móvel,
-diagnósticos explicativos e rastro com estados por escopo. A especificação, as
-decisões documentadas, os exemplos reproduzíveis e os manuais dos
-Apêndices~\ref{ape:manual_usuario} e~\ref{ape:manual_tecnico} apoiam sua
-continuidade. O levantamento descreve a percepção de uso e prioridades de
-interação; a contribuição educacional permanece a hipótese de apoio à prática
-e à compreensão da execução, a examinar em estudo próprio.
+A pergunta de pesquisa foi respondida pela construção e verificação de uma
+arquitetura que conecta interface Flutter e motor Rust por FFI, retornando
+tokens, AST, diagnósticos e estados da interpretação para inspeção na interface.
+A gestão local de programas e a Trilha Lumi completam o fluxo de prática.
+O atendimento dos objetivos, discutido na Seção~\ref{sec:atendimento_objetivos},
+inclui entregas implementadas e atendimento parcial na formalização da gramática
+e na evidência sobre o uso do depurador nas tarefas.
 
-A avaliação teve caráter exploratório e se restringe à usabilidade percebida por
-oito voluntários, com experiência prévia predominante; não incluiu ensaios
-controlados em aparelhos. Esses limites estão reunidos na
-Seção~\ref{sec:ameacas_validade}.
+A contribuição tecnológica está na integração e na documentação do artefato.
+A especificação, os exemplos, os testes e os manuais apoiam sua reprodução e
+continuidade. A contribuição educacional permanece uma hipótese de apoio à
+prática e à compreensão da execução: o levantamento registra percepção,
+sem demonstrar aprendizagem. A amostra pequena, a experiência prévia
+predominante, os relatos incompletos e as atualizações durante a coleta
+delimitam as conclusões, conforme a Seção~\ref{sec:ameacas_validade}.
 
-\section{Trabalhos futuros}
+Como continuidade, propõe-se verificar o aplicativo em aparelhos de diferentes
+capacidades, incluindo funcionamento sem conexão, persistência, arquivos,
+teclado, abertura e desempenho. Sessões observadas com iniciantes podem examinar
+as ações de diagnóstico e a interpretação de estados, enquanto estudos próprios
+podem avaliar aprendizagem e uso da trilha.
 
-\subsection{Validação complementar do artefato}
-
-Como continuidade, propõe-se ensaiar o aplicativo em dois ou três aparelhos,
-incluindo um de entrada, verificando funcionamento sem conexão, persistência,
-arquivos e teclado, e medir a abertura e o desempenho em celulares. Propõe-se
-também observar iniciantes durante o uso, em estudo controlado, incluindo as
-ações das tarefas T2 e T3.
-
-\subsection{Extensões do produto e pesquisa educacional}
-
-Como extensões, podem ser estudadas verificação de tipos e inicialização mais
-abrangente, leitura interativa de entrada, suporte a vetores, armazenamento de
-diferenças no rastro, separação entre limites de execução e registro e adaptação
-WebAssembly. Os relatos orientam a revisão da nomenclatura e da orientação inicial
-do depurador e da edição por toque. Estudos próprios podem examinar a trilha,
-o autocompletar e a aprendizagem, com medidas e comparação adequadas a cada
-questão de pesquisa.
+As prioridades técnicas incluem alinhar a resolução de nomes ao escopo léxico,
+revisar os separadores opcionais e a precedência de \texttt{not} e refinar
+sugestões para nomes curtos. A verificação de tipos, a entrada interativa, os
+vetores e a redução do custo do rastro permanecem propostas de extensão.
+Os relatos orientam a revisão dos rótulos, da orientação inicial do depurador
+e da edição por toque. Essas mudanças exigem verificação técnica e avaliação
+no contexto de uso.
 
 % -------------------------------------------------------------------------------------------------
 % 3. CITAÇÃO
@@ -3550,11 +3743,21 @@ questão de pesquisa.
 % % -------------------------------------------------------------------------------------------------
 
 % Carrega o arquivo referencias.bib
-\nocite{gil2002,wazlawick2021,hevner2004,peffers2007,denny2014,becker2016,sorva2013,sorva_review2013,worked1985,nielsen1993model,guo2013,tillmann2011,silva2022,sorva2012,iso2018,nielsen1993,brooke1996,louden2004,cooper2012,levenshtein1966,rustbook2026,flutterdocs,frbdocs,logosdocs,riverpoddocs,hivedocs,weilmobile,webstudiodocs,visualgdocs,thonnydocs,pydroiddocs,sololearndocs,guo2018,dasgupta2017,hermans2020,bennedsen2007,bennedsen2019,watson2014,qian2017,nystrom2021,becker2019,gamma1994,sweller1988,sweller1998,aho2007,algaraibeh2020,coelho2023,dimp2012,fgv2024,ibge2023,liang2014,marceau2011,marceau2011onward,neri2025,noschang2014,gwendo2020,slany2014}
+\nocite{gorouterdocs,filepickerdocs,flutter_svgdocs,gil2002,wazlawick2021,hevner2004,peffers2007,denny2014,becker2016,sorva2013,sorva_review2013,worked1985,nielsen1993model,guo2013,tillmann2011,silva2022,sorva2012,iso2018,nielsen1993,brooke1996,levenshtein1966,rustbook2026,flutterdocs,frbdocs,logosdocs,riverpoddocs,hivedocs,weilmobile,webstudiodocs,visualgdocs,thonnydocs,pydroiddocs,sololearndocs,guo2018,dasgupta2017,hermans2020,bennedsen2007,bennedsen2019,watson2014,qian2017,nystrom2021,becker2019,sweller1988,sweller1998,aho2007,algaraibeh2020,coelho2023,dimp2012,fgv2024,ibge2023,liang2014,marceau2011,marceau2011onward,neri2025,noschang2014,gwendo2020,slany2014}
+% Referências alinhadas somente à margem esquerda (NBR 6023), sem hifenização.
+\AfterTheBibliography{\setlength{\rightskip}{0pt plus 1fil}%
+    \hyphenpenalty=10000\exhyphenpenalty=10000}
 \bibliography{referencias}
 
+% Numeração nativa dos apêndices e de suas seções, inclusive no sumário.
+\begin{apendicesenv}
+\renewcommand{\apendice}[2][]{%
+    \chapter{#2}%
+    \maybeLabel{#1}%
+}
 \input{apendices/manuais}
 \input{apendices/instrumentos}
+\end{apendicesenv}
 
 % % -------------------------------------------------------------------------------------------------
 % % APÊNDICES

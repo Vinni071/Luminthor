@@ -1,0 +1,10 @@
+\contentsline {codigo}{\numberline {1}{\ignorespaces \MakeTextUppercase []{Programa em C com identificador não declarado}}}{18}{codigo.caption.15}%
+\contentsline {codigo}{\numberline {2}{\ignorespaces \MakeTextUppercase []{Programa em Lumi com identificador não declarado}}}{18}{codigo.caption.16}%
+\contentsline {codigo}{\numberline {3}{\ignorespaces \MakeTextUppercase []{Resumo da gramática EBNF implementada para a linguagem Lumi}}}{55}{codigo.caption.26}%
+\contentsline {codigo}{\numberline {4}{\ignorespaces \MakeTextUppercase []{Programa completo com função recursiva}}}{58}{codigo.caption.28}%
+\contentsline {codigo}{\numberline {5}{\ignorespaces \MakeTextUppercase []{Nível de soma e subtração no analisador sintático Rust}}}{61}{codigo.caption.30}%
+\contentsline {codigo}{\numberline {6}{\ignorespaces \MakeTextUppercase []{Registro de um passo com cópias do estado}}}{61}{codigo.caption.31}%
+\contentsline {codigo}{\numberline {7}{\ignorespaces \MakeTextUppercase []{Programa de cinco linhas e representação estrutural da AST}}}{62}{codigo.caption.32}%
+\contentsline {codigo}{\numberline {8}{\ignorespaces \MakeTextUppercase []{Campos de ScopeSnapshot e ExecutionStep}}}{72}{codigo.caption.39}%
+\contentsline {codigo}{\numberline {9}{\ignorespaces \MakeTextUppercase []{Campos do passo 3 do rastro do programa de cinco linhas}}}{72}{codigo.caption.40}%
+\contentsline {codigo}{\numberline {10}{\ignorespaces \MakeTextUppercase []{Teste unitário do analisador léxico no motor Rust}}}{93}{codigo.caption.55}%

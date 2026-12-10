@@ -52,51 +52,76 @@ Sweller (1988) e Sweller, van Merriënboer e Paas (1998), oferece uma interpreta
 para investigar navegação, nomenclatura e divisão da atenção. O relato sobre
 Trace e as dificuldades de edição justificam observar essas ações. Como não foi aplicada medida de carga cognitiva, o efeito das abas, dos atalhos e das explicações sobre a carga extrínseca fica como questão para estudo futuro, assim como a necessidade de orientação inicial diante de vários painéis.
 
-O quadro comparativo da Seção~\ref{sec:comparacao_ferramentas} documenta recursos
+O Quadro~\ref{quad:relacionados}, na Seção~\ref{sec:comparacao_ferramentas}, documenta recursos
 próximos em outras ferramentas, incluindo execução e depuração em Portugol Mobile
 e WebStudio, além de visualização em Python Tutor e Thonny. O resultado tecnológico do Luminthor é a integração específica de linguagem, motor local, editor, inspeção
 e trilha, com os compromissos descritos na Seção~\ref{sec:decisoes_tecnologicas}.
 
 
-\begin{landscape}
-\section{Síntese do Alcance das Evidências}
+\subsection{Limites da linguagem e prioridades técnicas}
+\label{sec:limites_linguagem_resultados}
+
+A resolução em execução pode observar o ambiente do chamador, como demonstrado
+na Seção~\ref{sec:semantica_lumi_detalhada}. Essa propriedade exige cuidado ao
+ensinar escopo: a aula “Cada valor no seu lugar”, no Quadro~\ref{quad:aulas_lumi},
+pode ilustrar blocos e sombreamento, mas não deve generalizar que uma função
+sempre consulta apenas o ambiente de sua definição. Alinhar execução e análise
+ao escopo léxico pretendido é prioridade técnica, acompanhada por testes que
+distingam os nomes do chamador e da definição.
+
+Os separadores opcionais e a precedência de \texttt{not} também exigem exemplos
+explícitos (Seção~\ref{sec:decisoes_parser}). Uma linha seguinte pode continuar
+uma chamada ou subtração, e \texttt{not 1 < 2} não representa a negação da
+comparação. Recomenda-se manter delimitadores e parênteses explícitos nos
+materiais e revisar essas regras junto ao resumo EBNF. A sugestão para nomes
+curtos requer limiar proporcional, ordenação ou supressão de candidatos
+ambíguos; proximidade textual isolada não assegura uma orientação útil.
+
+\subsection{Síntese do alcance das evidências}
 \label{sec:sintese_evidencias}
 
 O Quadro~\ref{quad:alcance_evidencias} separa, para as afirmações centrais, o que
 foi demonstrado tecnicamente, o que foi relatado na avaliação e o que ficou fora do
-escopo desta avaliação. As páginas indicam onde cada evidência é apresentada.
+escopo desta avaliação. As remissões identificam as evidências discutidas.
 
-\begin{quadro}[htb]
-\centering
-\legenda[quad:alcance_evidencias]{Demonstrado, relatado e fora do escopo da avaliação}
-\footnotesize
-\renewcommand{\arraystretch}{1.12}
-\begin{tabular}{|P{2.7cm}|P{6.2cm}|P{5.7cm}|P{7.4cm}|}
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\setlength{\tabcolsep}{3pt}
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{3.0cm}|P{4.3cm}|P{3.6cm}|P{4.1cm}|}
+\caption[\MakeTextUppercase{Demonstrado, relatado e fora do escopo da avaliação}]{\MakeTextUppercase{Demonstrado, relatado e fora do escopo da avaliação}}\label{quad:alcance_evidencias}\\
 \hline
-Afirmação & Demonstrado no escopo técnico & Relatado na avaliação & Fora do escopo desta avaliação \\
+\textbf{Afirmação} & \textbf{Demonstrado no escopo técnico} & \textbf{Relatado na avaliação} & \textbf{Fora do escopo desta avaliação} \\
 \hline\hline
-Processamento local e acesso Android & Motor e chamadas FFI nos testes da versão final, Seção~\ref{sec:validacao_tecnica}, p.~\pageref{sec:validacao_tecnica}. & Oito de 11 consentidos declararam abertura, Tabela~\ref{tab:perfil_participantes}, p.~\pageref{tab:perfil_participantes}. & Ensaio controlado em modo avião e de compatibilidade em aparelhos. \\
+\endfirsthead
+\multicolumn{4}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
 \hline
-Diagnósticos em português & Programas e mensagens principais reproduzidos, Quadros~\ref{quad:regras} e~\ref{quad:diagnosticos_execucao}, p.~\pageref{quad:regras}. & Oito de oito favoráveis em U02, U03 e U05; seis em U06, Tabela~\ref{tab:usabilidade_participantes}, p.~\pageref{tab:usabilidade_participantes}. & Correção autônoma de cada tarefa e causa do relato divergente T3; Seção~\ref{sec:reproducao_t3}, p.~\pageref{sec:reproducao_t3}. \\
+\textbf{Afirmação} & \textbf{Demonstrado no escopo técnico} & \textbf{Relatado na avaliação} & \textbf{Fora do escopo desta avaliação} \\
+\hline\hline
+\endhead
+Processamento local e acesso Android & Motor e chamadas FFI nos testes da versão final, Seção~\ref{sec:validacao_tecnica}. & Oito de 11 consentidos declararam abertura, Tabela~\ref{tab:perfil_participantes}. & Ensaio controlado em modo avião e de compatibilidade em aparelhos. \\
 \hline
-Rastro e inspeção de variáveis & Cinco eventos do exemplo, valores e saída, Quadro~\ref{quad:rastro_exemplo}, p.~\pageref{quad:rastro_exemplo}; limites de escopo na Seção~\ref{sec:semantica_lumi_detalhada}. & Oito de oito favoráveis em U07; Tabela~\ref{tab:usabilidade_participantes}, p.~\pageref{tab:usabilidade_participantes}; registros parciais de T1/T3, Tabela~\ref{tab:respostas_tarefas}, p.~\pageref{tab:respostas_tarefas}. & Interpretação independente dos estados e aprendizagem, Seção~\ref{sec:discussao_resultados}, p.~\pageref{sec:discussao_resultados}. \\
+Diagnósticos em português & Programas e mensagens principais reproduzidos, Quadros~\ref{quad:regras} e~\ref{quad:diagnosticos_execucao}. & Oito de oito favoráveis em U02, U03 e U05; seis em U06, Tabela~\ref{tab:usabilidade_participantes}. & Correção autônoma de cada tarefa e causa do relato divergente T3; Seção~\ref{sec:reproducao_t3}. \\
 \hline
-Edição, persistência e arquivos & Casos de widgets e regras, incluindo o aviso de falha de gravação, Seção~\ref{sec:categorias_testes}, p.~\pageref{sec:categorias_testes}. & Oito de oito favoráveis em U08, com dificuldade de digitação entre os temas, Quadro~\ref{quad:temas_comentarios}, p.~\pageref{quad:temas_comentarios}. & Persistência, importação, exportação e teclado em ensaio controlado em aparelhos. \\
+Rastro e inspeção de variáveis & Cinco eventos do exemplo, valores e saída, Quadro~\ref{quad:rastro_exemplo}; limites de escopo na Seção~\ref{sec:semantica_lumi_detalhada}. & Oito de oito favoráveis em U07; Tabela~\ref{tab:usabilidade_participantes}; registros parciais de T1/T3, Quadro~\ref{tab:respostas_tarefas}. & Interpretação independente dos estados e aprendizagem, Seção~\ref{sec:discussao_resultados}. \\
 \hline
-Trilha com 18 aulas & Conteúdo, sequência e testes das regras de progressão, Quadro~\ref{quad:aulas_lumi}, p.~\pageref{quad:aulas_lumi}. & Sem resultado específico de eficácia da trilha registrado no levantamento. & Aprendizagem, transferência e conclusão independente dos desafios, p.~\pageref{sec:ameacas_validade}. \\
+Edição, persistência e arquivos & Casos de \textit{widgets} e regras, incluindo o aviso de falha de gravação, Seção~\ref{sec:categorias_testes}. & Oito de oito favoráveis em U08, com dificuldade de digitação entre os temas, Quadro~\ref{quad:temas_comentarios}. & Persistência, importação, exportação e teclado em ensaio controlado em aparelhos. \\
 \hline
-Adequação a iniciantes & Artefato implementado e documentado. & Dois usuários com menos de três meses, autores das respostas neutras em U01, U04 e U06, Seção~\ref{sec:usabilidade_resultados}, p.~\pageref{sec:usabilidade_resultados}. & Observação com iniciantes e benefício educacional. \\
+Trilha com 18 aulas & Conteúdo, sequência e testes das regras de progressão, Quadro~\ref{quad:aulas_lumi}. & Sem resultado específico de eficácia da trilha registrado no levantamento. & Aprendizagem, transferência e conclusão independente dos desafios. \\
 \hline
-Desempenho móvel & Tempo e memória do motor e tamanho do APK, Tabela~\ref{tab:medicoes_motor}, p.~\pageref{tab:medicoes_motor}, e Tabela~\ref{tab:medicoes_apk}, p.~\pageref{tab:medicoes_apk}. & Sem itens específicos sobre desempenho. & Tempo de abertura e desempenho em celulares. \\
+Adequação a iniciantes & Artefato implementado e documentado. & Dois usuários com menos de três meses, autores das respostas neutras em U01, U04 e U06, Seção~\ref{sec:usabilidade_resultados}. & Observação com iniciantes e benefício educacional. \\
 \hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
-\FloatBarrier
-\end{landscape}
+Desempenho móvel & Tempo e memória do motor e tamanho do APK, Tabela~\ref{tab:medicoes_motor} e Quadro~\ref{tab:medicoes_apk}. & Sem itens específicos sobre desempenho. & Tempo de abertura e desempenho em celulares. \\
+\hline
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
 
-\section{Contribuição e Continuidade da Avaliação}
+\FloatBarrier
+
+\subsection{Implicações para continuidade}
 \label{sec:contribuicao_resultados}
 
 A contribuição tecnológica reúne o artefato integrado, suas decisões de projeto,
@@ -105,3 +130,9 @@ a especificação e os casos de teste. As seções anteriores reúnem as evidên
 Entre os oito usuários, houve de seis a oito respostas favoráveis por item.
 Os registros indicam prioridades concretas: orientação inicial, nomenclatura do
 depurador, edição em telas pequenas e verificação do caso T3. Essas prioridades orientam a continuidade do trabalho.
+
+A pergunta de pesquisa encontra uma resposta técnica na integração documentada:
+o motor local devolve estruturas que a interface utiliza para edição, diagnóstico
+e inspeção de estados, complementadas pela trilha. A evidência de percepção
+indica aceitação e prioridades de melhoria, sem comprovar ganhos educacionais.
+Essa distinção fundamenta o atendimento dos objetivos e a conclusão a seguir.

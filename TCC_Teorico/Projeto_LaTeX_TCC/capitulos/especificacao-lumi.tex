@@ -11,7 +11,7 @@ operador separado. Notação exponencial, separador decimal por vírgula e liter
 com ponto sem dígitos dos dois lados não integram essas regras.
 
 Textos são delimitados por aspas duplas. O reconhecedor aceita uma barra invertida
-seguida de outro caractere, mas o parser apenas retira as aspas externas: não
+seguida de outro caractere, mas o analisador sintático apenas retira as aspas externas: não
 converte sequências como \verb|\t| em tabulação nem desfaz \verb|\"|. Essas
 sequências permanecem no valor textual. A expressão regular também não proíbe
 uma quebra de linha literal no texto. Não há literal delimitado por aspas simples.
@@ -19,9 +19,9 @@ uma quebra de linha literal no texto. Não há literal delimitado por aspas simp
 Comentários de linha começam com \verb|//| e vão até a quebra de linha;
 comentários de bloco usam \verb|/* ... */|, sem regra de aninhamento. Comentários
 podem aparecer na visualização de tokens e são filtrados antes da análise
-sintática. Espaços, tabulações e quebras de linha não delimitam comandos no parser.
+sintática. Espaços, tabulações e quebras de linha não delimitam comandos no analisador sintático.
 Os valores booleanos são \texttt{true} e \texttt{false}; \texttt{null} representa
-nulo. Embora o lexer reconheça colchetes, dois-pontos e ponto, o parser não
+nulo. Embora o analisador léxico reconheça colchetes, dois-pontos e ponto, o analisador sintático não
 implementa vetores, indexação, anotações de tipo ou intervalos com esses tokens.
 
 \subsection{Valores, operações e funções}
@@ -38,9 +38,9 @@ completa. O Quadro~\ref{quad:operacoes_lumi} resume as operações do interpreta
 \centering
 \legenda[quad:operacoes_lumi]{Operações e conversões implementadas na Lumi}
 \footnotesize
-\begin{tabular}{|P{3.1cm}|P{10.0cm}|}
+\begin{tabular}{|P{3.8cm}|P{9.3cm}|}
 \hline
-Valores/operação & Comportamento implementado \\
+\textbf{Valores/operação} & \textbf{Comportamento implementado} \\
 \hline\hline
 Inteiro com inteiro & Soma, subtração, multiplicação, divisão e resto. A divisão inteira trunca: \texttt{5 / 2} resulta em 2. Comparações numéricas produzem booleano. \\
 \hline
@@ -62,7 +62,7 @@ Operador unário & Menos unário aceita inteiros e decimais; \texttt{not} nega o
 
 Declarações sem inicializador, inclusive \texttt{const x}, recebem nulo.
 No ensaio \texttt{var x; print(x + 1);}, a análise semântica permite o nome,
-mas a interpretação produz ``Não é possível aplicar o operador '+' aos tipos
+mas a interpretação produz ``Não é possível aplicar o operador \textquotesingle{}+\textquotesingle{} aos tipos
 nulo e inteiro''. Portanto, o protótipo não detecta genericamente uso antes da
 inicialização: a incompatibilidade aparece quando uma operação exige outro tipo.
 \texttt{const x; print(x);} imprime \texttt{null}; depois da declaração,
@@ -91,13 +91,14 @@ empilha o escopo da função sobre o ambiente do chamador, sem capturar o ambien
 de definição. Assim, \texttt{var x = 1; fn f() \{ return x; \}}
 seguido de \texttt{if true \{ var x = 2; print(f()); \}} imprime 2,
 e não 1. A resolução em execução pode, portanto, observar o sombreamento no
-chamador. A expressão ``escopo léxico'' não descreve integralmente esse
+chamador, caracterizando resolução dinâmica dos nomes livres da função.
+A expressão ``escopo léxico'' não descreve integralmente esse
 comportamento, mesmo que os blocos tenham visibilidade delimitada na análise.
 Funções aninhadas não são registradas pela primeira passagem de funções de nível
 superior; o ensaio de chamada a uma função interna produziu nome não declarado.
 Essas são limitações do protótipo, não propriedades pretendidas de toda linguagem.
 
-\subsection{Decisões do parser e delimitação de comandos}
+\subsection{Decisões do analisador sintático e delimitação de comandos}
 \label{sec:decisoes_parser}
 
 As alternativas do Código~\ref{cod:gramatica} compartilham prefixos. O algoritmo
@@ -113,7 +114,7 @@ prefixos comuns, há ambiguidade na descrição de \texttt{return} opcional e de
 comandos de expressão sem separador obrigatório: dentro de uma função,
 \texttt{return x} pode ser derivado como retorno com expressão ou como retorno
 sem expressão seguido do comando de expressão \texttt{x}. Uma gramática ambígua
-não é LL($k$); o parser resolve o caso consumindo a expressão quando possível.
+não é LL($k$); o analisador sintático resolve o caso consumindo a expressão quando possível.
 A classificação do algoritmo é, assim, descendente recursivo com decisões
 preditivas e precedência explícita; não se atribui à EBNF resumida uma garantia
 LL(1) ou LL(2). A relação entre gramática, ambiguidade e decisões de precedência
@@ -129,7 +130,7 @@ comandos. Nos ensaios abaixo, as linhas foram fornecidas separadas à interface 
 \footnotesize
 \begin{tabular}{|P{4.2cm}|P{8.8cm}|}
 \hline
-Trecho & Resultado observado \\
+\textbf{Trecho} & \textbf{Resultado observado} \\
 \hline\hline
 \texttt{x = a} seguido de \texttt{(b)} & Com \texttt{fn a(b) \{ return b + 1; \}}, \texttt{b = 2} e \texttt{x} já declarado, as linhas formam \texttt{x = a(b)}. A impressão de \texttt{x} resulta em 3. \\
 \hline
@@ -159,7 +160,9 @@ ensaio não executou o corpo, e para limite decimal houve erro de execução.
 \subsection{Recuperação sintática e sugestões de nomes}
 \label{sec:recuperacao_sugestoes}
 
-Ao falhar a leitura de um comando, o parser registra o erro e avança até uma
+\subsubsection{Recuperação após falhas}
+
+Ao falhar a leitura de um comando, o analisador sintático registra o erro e avança até uma
 palavra que inicia declaração ou comando, como \texttt{var}, \texttt{const},
 \texttt{if}, \texttt{while}, \texttt{for}, \texttt{fn}, \texttt{return},
 \texttt{print}, \texttt{break} ou \texttt{continue}, ou até uma chave de
@@ -167,17 +170,22 @@ fechamento ou o fim do código. Quebras de linha e ponto e vírgula não são po
 de sincronização nesse procedimento. A recuperação busca evitar que cada token subsequente gere outro erro.
 
 Para \texttt{var = 1; print(2; var fim = 3;}, foram produzidos dois diagnósticos:
-\textit{Esperado um identificador, mas foi encontrado '='} e
-\textit{Esperado ')', mas foi encontrado ';'}. A retomada permitiu alcançar o segundo comando malformado.
-A API interrompe o fluxo antes da interpretação se a análise sintática falhar.
+\textit{Esperado um identificador, mas foi encontrado \textquotesingle{}=\textquotesingle{}} e
+\textit{Esperado \textquotesingle{})\textquotesingle{}, mas foi encontrado \textquotesingle{};\textquotesingle{}}. A retomada permitiu alcançar o segundo comando malformado.
+A interface de programação de aplicações (API, do inglês
+\textit{Application Programming Interface}) interrompe o fluxo antes da interpretação se a análise sintática falhar.
 Como tenta analisar mesmo após erro léxico, o programa \texttt{var x = @;}
 produz uma falha léxica e também um diagnóstico sintático subsequente; a prevenção
 de cascatas é, portanto, parcial.
 
+\subsubsection{Sugestões de identificadores}
+
 O analisador semântico compara nomes declarados nos escopos ativos por distância
-de Levenshtein de até 2, sem limiar proporcional ao comprimento do nome. Não há
+de Levenshtein (1966) de até 2, sem limiar proporcional ao comprimento do nome. Não há
 exceção para nomes de uma letra: \texttt{var x = 1; print(i);} sugere
-``Você quis dizer 'x'?''. Em nomes curtos, essa proximidade textual pode gerar sugestões pouco úteis. A coleção de
+``Você quis dizer \textquotesingle{}x\textquotesingle{}?''.
+
+Em nomes curtos, essa proximidade textual pode gerar sugestões pouco úteis. A coleção de
 candidatos usa um conjunto sem ordenação; a ordem entre vários candidatos não
 é garantida. A heurística deve ser avaliada e pode ser refinada com limiar
 relativo, ordenação ou supressão de sugestões ambíguas.
@@ -185,13 +193,17 @@ relativo, ordenação ou supressão de sugestões ambíguas.
 \subsection{Trechos do motor e exemplo de processamento}
 \label{sec:exemplo_pipeline}
 
-O Código~\ref{cod:parser_adicao} reproduz o nível de soma e subtração do parser:
+\subsubsection{Trechos do analisador e do registro de estados}
+
+O Código~\ref{cod:parser_adicao} reproduz o nível de soma e subtração do analisador sintático:
 seus operandos são lidos pelo nível multiplicativo, que tem maior precedência.
-O laço constrói a associação à esquerda. O Código~\ref{cod:registro_passo}
+O laço constrói a associação à esquerda.
+
+O Código~\ref{cod:registro_passo}
 mostra o registro dos instantâneos do rastro. Os trechos foram extraídos dos arquivos Rust.
 
 \begin{codigo}[htb]
-\legenda[cod:parser_adicao]{Nível de soma e subtração no parser Rust}
+\legenda[cod:parser_adicao]{Nível de soma e subtração no analisador sintático Rust}
 \lstinputlisting[language=RustLumi,basicstyle=\footnotesize\ttfamily]{codigos/parser-adicao.rs}
 \fonte{O autor (2026).}
 \end{codigo}
@@ -204,8 +216,10 @@ mostra o registro dos instantâneos do rastro. Os trechos foram extraídos dos a
 \end{codigo}
 \FloatBarrier
 
+\subsubsection{Programa e artefatos produzidos}
+
 O programa completo do Código~\ref{cod:exemplo_pipeline} foi processado pela
-CLI. O lexer produziu 26 tokens: por linha, os lexemas são
+CLI. O analisador léxico produziu 26 tokens: por linha, os lexemas são
 \texttt{var x = 2 ;}, \texttt{var y = 3 ;}, \texttt{x = x + y ;},
 \texttt{print ( x ) ;} e \texttt{print ( y ) ;}. São, respectivamente,
 5, 5, 6, 5 e 5 tokens; identificadores, literais, operadores, delimitadores e
@@ -232,9 +246,8 @@ Program
 \end{codigo}
 \FloatBarrier
 
-A representação estrutural do Código~\ref{cod:exemplo_pipeline} sintetiza os
-campos do resultado em notação de objetos JavaScript
-(JSON, do inglês \textit{JavaScript Object Notation}); não é uma captura da interface.
+A representação estrutural do Código~\ref{cod:exemplo_pipeline} é uma
+síntese textual dos nós da AST; não reproduz o formato serializado nem a interface.
 O rastro contém cinco passos, sintetizados no Quadro~\ref{quad:rastro_exemplo}.
 Todos pertencem ao escopo global, com pilha \texttt{<main>}. A saída final é
 5 e 3 em linhas separadas. O campo de saída do passo contém somente a impressão
@@ -246,7 +259,7 @@ daquele passo; a interface recompõe a saída acumulada até o índice seleciona
 \footnotesize
 \begin{tabular}{|P{1.0cm}|P{1.0cm}|P{3.2cm}|P{4.5cm}|P{2.8cm}|}
 \hline
-Passo & Linha & Ação & Variáveis & Saída acumulada \\
+\textbf{Passo} & \textbf{Linha} & \textbf{Ação} & \textbf{Variáveis} & \textbf{Saída acumulada} \\
 \hline\hline
 1 & 1 & \texttt{var\_decl} & \texttt{x = 2} & Vazia \\
 \hline

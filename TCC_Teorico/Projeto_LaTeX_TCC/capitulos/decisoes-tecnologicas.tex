@@ -10,19 +10,19 @@ Não houve comparação de desempenho entre implementações alternativas.
 \centering
 \legenda[quad:decisoes_tecnologicas]{Tecnologias adotadas, alternativas e compromissos}
 \footnotesize
-\begin{tabular}{|P{2.5cm}|P{3.0cm}|P{7.4cm}|}
+\begin{tabular}{|P{2.3cm}|P{2.8cm}|P{9.4cm}|}
 \hline
-Escolha & Alternativa & Critérios e compromisso para o protótipo \\
+\textbf{Escolha} & \textbf{Alternativa} & \textbf{Benefício e custo para o protótipo} \\
 \hline\hline
-Rust com FFI & Motor em Dart puro & Reutiliza o motor na CLI e no aplicativo, com tipos estruturados e regras de propriedade de Rust. Exige ponte, compatibilidade de versões e compilação nativa; Dart puro retiraria essa fronteira. Desempenho comparativo não medido; garantias de código Rust seguro não validam automaticamente a FFI. \\
+Rust com FFI & Motor em Dart puro & Mantém o motor reutilizável na CLI e no aplicativo, com tipos estruturados e propriedade de Rust. Exige ponte, compilação nativa e compatibilidade de versões; a FFI requer verificação própria, sem comparação de desempenho com Dart. \\
 \hline
-Flutter & Kotlin nativo & Reutiliza componentes, estado e testes em Dart na base atual. Kotlin permitiria outra implementação diretamente voltada ao Android, com reescrita da interface e da integração.  \\
+Flutter & Kotlin nativo & Reutiliza os componentes, o estado e os testes da base Dart. Mantém a dependência do motor Flutter e da integração nativa; a alternativa em Kotlin exigiria reescrever a interface e a ponte.  \\
 \hline
-Hive & SQLite com drift & O repositório atual persiste documentos e preferências por chave/valor. Hive atende essa organização; um modelo relacional com drift exigiria esquema, mapeamento e migrações, oferecendo outra forma de consultar e relacionar dados. Tempo e durabilidade comparativos não foram medidos. \\
+Hive & SQLite com drift & Atende à organização atual de documentos e preferências por chave e valor. Não oferece neste projeto um modelo relacional como SQLite com drift, que exigiria esquema e migrações; tempo e durabilidade comparativos não foram medidos. \\
 \hline
-Riverpod & Provider ou BLoC & O projeto usa provedores substituíveis nos testes e coordenação reativa de estado. Alternativas também podem separar regras e apresentação, com outros contratos. A escolha preserva a infraestrutura implementada; não se atribui a ela segurança de memória adicional. \\
+Riverpod & Provider ou BLoC & Oferece provedores substituíveis nos testes e coordenação reativa de estado. Vincula a implementação aos seus contratos, cuja troca por Provider ou BLoC exigiria adaptar a infraestrutura existente. \\
 \hline
-logos & Lexer manual & Regras declarativas concentram tokens e padrões reconhecidos. Um lexer manual permitiria controle explícito de cada transição e recuperação, com custo de implementação e manutenção. As falhas de reconhecimento continuam exigindo testes em ambas as opções. \\
+logos & Lexer manual & Concentra tokens e padrões em regras declarativas. Depende dos mecanismos do gerador para reconhecimento, enquanto um analisador manual daria controle explícito de transições e recuperação, com maior trabalho de implementação. \\
 \hline
 \end{tabular}
 \vspace{0.2cm}

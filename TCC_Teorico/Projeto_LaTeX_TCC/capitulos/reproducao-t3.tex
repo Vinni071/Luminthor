@@ -1,4 +1,4 @@
-\subsection{Reprodução técnica do diagnóstico divergente em t3}
+\subsection{Reprodução técnica do diagnóstico divergente em T3}
 \label{sec:reproducao_t3}
 
 Para investigar a hipótese de permanência de código da tarefa anterior, foram
@@ -21,9 +21,9 @@ resultados relevantes, apresentados no Quadro~\ref{quad:reproducao_t3}.
 \footnotesize
 \begin{tabular}{|P{4.4cm}|P{5.6cm}|P{2.8cm}|}
 \hline
-Cenário & Resultado observado nas duas revisões & Rastro \\
+\textbf{Cenário} & \textbf{Resultado observado nas duas revisões} & \textbf{Rastro} \\
 \hline\hline
-T2 sem correção & Erro sintático: \textit{Esperado ')', mas foi encontrado ';'}. & Vazio \\
+T2 sem correção & Erro sintático: \textit{Esperado \textquotesingle{})\textquotesingle{}, mas foi encontrado \textquotesingle{};\textquotesingle{}}. & Vazio \\
 \hline
 T3 substitui integralmente T2, na chamada seguinte & Erro de execução: \textit{Divisão por zero}. & Dois eventos anteriores à falha \\
 \hline
@@ -42,4 +42,6 @@ T3 substitui T2 corrigida, na chamada seguinte & Erro de execução: \textit{Div
 A hipótese de código anterior remanescente é tecnicamente plausível quando T3 é
 acrescentada à T2 malformada. Contudo, a substituição integral produz o diagnóstico
 de divisão por zero, mesmo após uma compilação sintaticamente inválida no mesmo
-processo. O erro sintático não persistiu entre chamadas com o código substituído. A explicação mais provável para o relato é, portanto, que o programa de T3 tenha sido acrescentado ao de T2 sem correção; como o texto inserido pelo participante não foi registrado, essa hipótese não pôde ser confirmada.
+processo. O erro sintático não persistiu entre chamadas com o código substituído. O cenário com código remanescente é compatível com o relato. Como o texto
+inserido pelo participante não foi registrado, não é possível confirmar essa
+hipótese nem atribuir a ela maior probabilidade que a outras causas não observadas.

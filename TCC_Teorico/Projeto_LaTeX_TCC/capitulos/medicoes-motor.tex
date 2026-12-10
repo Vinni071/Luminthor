@@ -3,38 +3,52 @@
 
 Para medir o tempo de análise e de interpretação, foram gerados programas de 10,
 100 e 1.000 linhas, formados por uma declaração \texttt{var x = 0;}, $L-2$
-atribuições \texttt{x = x + 1;} e uma impressão final. A análise compreende lexer,
-parser e analisador semântico; a interpretação foi cronometrada separadamente,
+atribuições \texttt{x = x + 1;} e uma impressão final. A análise compreende analisador léxico,
+analisador sintático e analisador semântico; a interpretação foi cronometrada separadamente,
 sobre a AST pronta. Foram feitas dez execuções de aquecimento e trinta amostras
 por tamanho, em compilação de distribuição. Para a memória do rastro, foram
 usados programas sem laço com 100, 1.000 e 10.000 passos e uma única variável; um
 alocador instrumentado contabilizou os bytes de \textit{heap} retidos após a
 interpretação e o pico durante a execução. As medições foram feitas em um
 notebook com processador AMD Ryzen 7 4800HS e 16 GB de memória, e seus resultados
-estão na Tabela~\ref{tab:medicoes_motor}.
+estão nas Tabelas~\ref{tab:medicoes_motor} e~\ref{tab:medicoes_memoria}.
 
 \begin{table}[htb]
 \centering
-\legenda[tab:medicoes_motor]{Tempo e memória do motor em computador de mesa}
+\legenda[tab:medicoes_motor]{Tempo do motor no notebook de referência}
 \footnotesize
-\begin{tabular}{P{4.3cm}P{2.2cm}P{3.0cm}P{3.2cm}}
+\begin{tabular}{P{3.4cm}P{2.6cm}P{2.8cm}P{3.5cm}}
 \toprule
-Ensaio & Escala & Mediana ou retido & Mínimo--máximo ou pico \\
+\textbf{Etapa} & \textbf{Linhas} & \textbf{Mediana (ms)} & \textbf{Mínimo--máximo (ms)} \\
 \midrule
-Análise (ms) & 10 linhas & 0,015 & 0,014--0,021 \\
-Análise (ms) & 100 linhas & 0,143 & 0,135--0,177 \\
-Análise (ms) & 1.000 linhas & 1,365 & 1,325--1,468 \\
-Interpretação (ms) & 10 linhas & 0,009 & 0,009--0,014 \\
-Interpretação (ms) & 100 linhas & 0,071 & 0,070--0,075 \\
-Interpretação (ms) & 1.000 linhas & 0,732 & 0,698--0,885 \\
-Memória adicional (bytes) & 100 passos & 205.054 & 205.395 \\
-Memória adicional (bytes) & 1.000 passos & 1.997.086 & 1.997.427 \\
-Memória adicional (bytes) & 10.000 passos & 21.164.206 & 21.164.547 \\
+Análise & 10 & 0,015 & 0,014--0,021 \\
+Análise & 100 & 0,143 & 0,135--0,177 \\
+Análise & 1.000 & 1,365 & 1,325--1,468 \\
+Interpretação & 10 & 0,009 & 0,009--0,014 \\
+Interpretação & 100 & 0,071 & 0,070--0,075 \\
+Interpretação & 1.000 & 0,732 & 0,698--0,885 \\
 \bottomrule
 \end{tabular}
 \vspace{0.2cm}
-\fonte{O autor (2026). Tempos: 10 aquecimentos e 30 amostras por tamanho.
-Memória: uma execução por tamanho.}
+\fonte{O autor (2026). Dez aquecimentos e 30 amostras por tamanho.}
+\end{table}
+\FloatBarrier
+
+\begin{table}[htb]
+\centering
+\legenda[tab:medicoes_memoria]{Memória adicional do rastro no notebook de referência}
+\footnotesize
+\begin{tabular}{P{3.2cm}P{4.4cm}P{4.5cm}}
+\toprule
+\textbf{Passos} & \textbf{Retido (bytes)} & \textbf{Pico (bytes)} \\
+\midrule
+100 & 205.054 & 205.395 \\
+1.000 & 1.997.086 & 1.997.427 \\
+10.000 & 21.164.206 & 21.164.547 \\
+\bottomrule
+\end{tabular}
+\vspace{0.2cm}
+\fonte{O autor (2026). Uma execução por tamanho, com uma variável.}
 \end{table}
 \FloatBarrier
 
@@ -42,29 +56,36 @@ A análise e a interpretação cresceram de forma aproximadamente linear com o
 número de linhas: um programa de 1.000 linhas foi analisado em cerca de 1,4~ms e
 interpretado em cerca de 0,7~ms. O rastro reteve cerca de 2~kB por passo, pois
 cada passo guarda um retrato das variáveis e dos escopos; no limite padrão de
-10.000 passos, isso corresponde a cerca de 21~MB.
+10.000 passos, isso corresponde a cerca de 21~MB. Como a memória foi medida em
+uma única execução por tamanho e com uma variável, o resultado não caracteriza
+a variabilidade entre execuções nem programas com muitos vínculos. O crescimento
+observado é compatível com a análise de custo da Seção~\ref{sec:custo_rastro}
+quando a quantidade de vínculos por estado permanece limitada.
 
-A Tabela~\ref{tab:medicoes_apk} identifica o pacote Android da versão final, com
+O Quadro~\ref{tab:medicoes_apk} identifica o pacote Android da versão final, com
 dados lidos do manifesto empacotado. O pacote contém as bibliotecas nativas do
 motor para as arquiteturas \texttt{arm64-v8a}, \texttt{armeabi-v7a} e
 \texttt{x86\_64}; seu resumo criptográfico está no
 Apêndice~\ref{ape:manual_tecnico}.
 
-\begin{table}[htb]
+\begin{quadro}[htb]
 \centering
 \legenda[tab:medicoes_apk]{Identificação do pacote Android da versão final}
 \footnotesize
-\begin{tabular}{P{4.2cm}P{8.4cm}}
-\toprule
-Característica & Valor \\
-\midrule
+\begin{tabular}{|P{4.2cm}|P{8.4cm}|}
+\hline
+\textbf{Característica} & \textbf{Valor} \\
+\hline\hline
 Pacote e versão & \texttt{com.ide.ide}, versão 1.0.0 (código 1) \\
+\hline
 Tamanho do APK & 63.759.699 bytes \\
+\hline
 Android mínimo & API 24 (Android 7.0) \\
+\hline
 Android alvo & API 36 \\
-\bottomrule
+\hline
 \end{tabular}
 \vspace{0.2cm}
 \fonteautor
-\end{table}
+\end{quadro}
 \FloatBarrier

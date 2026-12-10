@@ -3,39 +3,48 @@
 
 O Quadro~\ref{quad:categorias_testes} organiza a suíte por responsabilidade.
 As categorias se sobrepõem, pois um teste FFI pode exercitar várias fases do
-motor e um teste de widget pode verificar uma regra do estado. Por isso, elas
+motor e um teste de \textit{widget} pode verificar uma regra do estado. Por isso, elas
 não particionam a contagem total de testes.
 
-\begin{quadro}[htb]
-\centering
-\legenda[quad:categorias_testes]{Categorias de testes e exemplos de condições negativas}
-\footnotesize
-\begin{tabular}{|P{2.1cm}|P{5.2cm}|P{5.5cm}|}
+\par\Needspace{8\baselineskip}\begingroup
+\footnotesize\SingleSpacing
+\setlength{\tabcolsep}{3pt}
+\captionsetup{type=quadro}
+\renewcommand{\LTcaptype}{quadro}
+\setlength{\LTcapwidth}{\linewidth}
+\begin{longtable}{|P{2.2cm}|P{2.95cm}|P{5.9cm}|P{3.9cm}|}
+\caption[\MakeTextUppercase{Categorias de testes e exemplos de condições negativas}]{\MakeTextUppercase{Categorias de testes e exemplos de condições negativas}}\label{quad:categorias_testes}\\
 \hline
-Categoria & Responsabilidade e arquivo de referência & Exemplo negativo verificado \\
+\textbf{Categoria} & \textbf{Responsabilidade} & \textbf{Arquivo de referência} & \textbf{Exemplo negativo verificado} \\
 \hline\hline
-Lexer & Tokens e posições, \path{rust_core/src/lexer/mod.rs}. & Caractere desconhecido produz diagnóstico. \\
+\endfirsthead
+\multicolumn{4}{r}{\footnotesize QUADRO~\thequadro{} -- continuação}\\
 \hline
-Parser & AST e recuperação, \path{rust_core/src/parser/mod.rs}. & Programa malformado retorna erros; tentativa de continuar após falha. \\
+\textbf{Categoria} & \textbf{Responsabilidade} & \textbf{Arquivo de referência} & \textbf{Exemplo negativo verificado} \\
+\hline\hline
+\endhead
+Léxica & Tokens e posições & \mbox{\scriptsize\texttt{rust\_core/src/lexer/mod.rs}} & Caractere desconhecido produz diagnóstico. \\
 \hline
-Semântico & Nomes e regras estáticas, \path{rust_core/src/semantic/mod.rs}. & Nome não declarado, aridade incorreta, controle fora do contexto e divisor constante zero. \\
+Sintática & AST e recuperação & \mbox{\scriptsize\texttt{rust\_core/src/parser/mod.rs}} & Programa malformado retorna erros; tentativa de continuar após falha. \\
 \hline
-Interpretador & Valores, escopos e rastro, \path{rust_core/src/interpreter/}. & Divisão por zero em execução e laço interrompido pelo limite configurado. \\
+Semântico & Nomes e regras estáticas & \mbox{\scriptsize\texttt{rust\_core/src/semantic/mod.rs}} & Nome não declarado, aridade incorreta, controle fora do contexto e divisor constante zero. \\
 \hline
-API & Contrato integrado, \path{rust_core/src/api.rs}. & Entrada sintaticamente inválida produz resultado sem sucesso. \\
+Interpretador & Valores, escopos e rastro & \mbox{\scriptsize\texttt{rust\_core/src/interpreter/}} & Divisão por zero em execução e laço interrompido pelo limite configurado. \\
 \hline
-Domínio & Documentos e progresso, \path{test/unit/workspace_test.dart} e \path{test/unit/learning_progress_test.dart}. & Entradas corrompidas, identificadores desconhecidos e lacunas na progressão. \\
+API & Contrato integrado & \mbox{\scriptsize\texttt{rust\_core/src/api.rs}} & Entrada sintaticamente inválida produz resultado sem sucesso. \\
 \hline
-Repositórios & Persistência, \path{test/unit/settings_test.dart} e \path{test/unit/learning_progress_test.dart}. & Falha de gravação não deve confirmar progresso de aula. \\
+Domínio & Documentos e progresso & \mbox{\scriptsize\texttt{test/unit/workspace\_test.dart}}; \mbox{\scriptsize\texttt{test/unit/learning\_progress\_test.dart}} & Entradas corrompidas, identificadores desconhecidos e lacunas na progressão. \\
 \hline
-ViewModels & Coordenação de estado, \path{test/unit/workspace_test.dart} e \path{test/compilation_failure_test.dart}. & Falha de compilação/ponte tratada no estado, sem sucesso fictício. \\
+Repositórios & Persistência & \mbox{\scriptsize\texttt{test/unit/settings\_test.dart}}; \mbox{\scriptsize\texttt{test/unit/learning\_progress\_test.dart}} & Falha de gravação não deve confirmar progresso de aula. \\
 \hline
-FFI & Biblioteca nativa real, \path{test/engine_test.dart}. & Modelo com erro esperado e posições após caracteres acentuados. \\
+ViewModels & Coordenação de estado & \mbox{\scriptsize\texttt{test/unit/workspace\_test.dart}}; \mbox{\scriptsize\texttt{test/compilation\_failure\_test.dart}} & Falha de compilação/ponte tratada no estado, sem sucesso fictício. \\
 \hline
-Widgets & Editor, navegação e trilha, arquivos de testes em \path{test/}. & Importação cancelada/com falha preserva rascunho; rota de aula bloqueada não libera etapa. \\
+FFI & Biblioteca nativa real & \mbox{\scriptsize\texttt{test/engine\_test.dart}} & Modelo com erro esperado e posições após caracteres acentuados. \\
 \hline
-\end{tabular}
-\vspace{0.2cm}
-\fonte{O autor (2026).}
-\end{quadro}
+Widgets & Editor, navegação e trilha & \mbox{\scriptsize\texttt{test/}} & Importação cancelada/com falha preserva rascunho; rota de aula bloqueada não libera etapa. \\
+\hline
+\end{longtable}
+\noindent Fonte: O autor (2026).
+\par\endgroup
+
 \FloatBarrier
