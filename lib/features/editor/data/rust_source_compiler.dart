@@ -4,5 +4,6 @@ import 'package:luminthor/src/rust/api.dart';
 
 /// Binds [SourceCompiler] to the Rust engine loaded through FFI.
 final sourceCompilerProvider = Provider<SourceCompiler>(
-  (ref) => (source) => processSource(source: source),
+  (ref) =>
+      (source, input) => processSourceWithInput(source: source, input: input),
 );

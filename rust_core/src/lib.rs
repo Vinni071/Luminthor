@@ -25,4 +25,4 @@ pub mod parser;
 pub mod semantic;
 
 // Re-export the public API for convenience
-pub use api::{process_source, parse_only, tokenize_only, CompileResult};
+pub use api::{process_source, process_source_with_input, parse_only, tokenize_only, CompileResult};

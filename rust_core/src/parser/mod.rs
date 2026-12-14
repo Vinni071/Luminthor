@@ -31,7 +31,8 @@
 //! unary       → ("-" | "not") unary | call
 //! call        → primary ("(" arguments? ")")*
 //! primary     → INT | FLOAT | STRING | "true" | "false" | "null"
-//!             | IDENT | "(" expression ")"
+//!             | IDENT | read_expr | "(" expression ")"
+//! read_expr   → "read" "(" expression? ")"
 //! ```
 
 use crate::ast::*;
@@ -689,6 +690,19 @@ impl Parser {
                 span: Span::new(token.start, token.end, token.line, token.column),
                 kind: ExprKind::Identifier(token.lexeme.clone()),
             }),
+            "Keyword(read)" => {
+                self.expect_type("Delimiter(()", "'('")?;
+                let prompt = if self.check_type("Delimiter())") {
+                    None
+                } else {
+                    Some(Box::new(self.parse_expression()?))
+                };
+                self.expect_type("Delimiter())", "')'")?;
+                Ok(Expr {
+                    span: Span::new(token.start, self.prev_end(), token.line, token.column),
+                    kind: ExprKind::Read { prompt },
+                })
+            }
             "Delimiter(()" => {
                 let inner = self.parse_expression()?;
                 self.expect_type("Delimiter())", "')'")?;
@@ -1043,6 +1057,32 @@ print(sum)
         let result = parse_source(source);
         // Should produce errors but potentially recover
         assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_read_expression() {
+        let program = parse_source("var nome = read(\"Nome: \")\nvar n = read()").unwrap();
+        match &program.statements[0].kind {
+            StmtKind::VarDecl { initializer: Some(expr), .. } => match &expr.kind {
+                ExprKind::Read { prompt: Some(prompt) } => {
+                    assert_eq!(prompt.kind, ExprKind::StringLiteral("Nome: ".into()));
+                }
+                other => panic!("Expected Read with prompt, got {other:?}"),
+            },
+            _ => panic!("Expected VarDecl"),
+        }
+        match &program.statements[1].kind {
+            StmtKind::VarDecl { initializer: Some(expr), .. } => {
+                assert_eq!(expr.kind, ExprKind::Read { prompt: None });
+            }
+            _ => panic!("Expected VarDecl"),
+        }
+    }
+
+    #[test]
+    fn test_read_requires_parentheses() {
+        assert!(parse_source("var x = read").is_err());
+        assert!(parse_source("var x = read(1, 2)").is_err());
     }
 
     #[test]

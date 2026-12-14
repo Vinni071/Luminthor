@@ -32,11 +32,23 @@ pub struct CompileResult {
     pub warnings: Vec<String>,
     /// Whether execution completed successfully
     pub success: bool,
+    /// Execution paused at a `read` because every input line was used.
+    /// Run again with one more line in `input` to continue the program.
+    pub awaiting_input: bool,
 }
 
 /// Process source code through the complete pipeline:
 /// Lexer → Parser → Semantic Analysis → Interpreter
 pub fn process_source(source: &str) -> CompileResult {
+    process_source_with_input(source, Vec::new())
+}
+
+/// Same as [`process_source`], feeding `input` to the program's `read`
+/// expressions, one line per `read`, in order.
+///
+/// Execution is deterministic, so an interactive console can call this again
+/// with the lines typed so far whenever the result is `awaiting_input`.
+pub fn process_source_with_input(source: &str, input: Vec<String>) -> CompileResult {
     let mut all_errors: Vec<CompileError> = Vec::new();
 
     // ── Stage 1: Lexing ──────────────────────────────────────
@@ -68,6 +80,7 @@ pub fn process_source(source: &str) -> CompileResult {
                 execution_trace: Vec::new(),
                 warnings: Vec::new(),
                 success: false,
+                awaiting_input: false,
             };
         }
     };
@@ -99,6 +112,7 @@ pub fn process_source(source: &str) -> CompileResult {
             execution_trace: Vec::new(),
             warnings: semantic_warnings,
             success: false,
+            awaiting_input: false,
         };
     }
 
@@ -108,9 +122,10 @@ pub fn process_source(source: &str) -> CompileResult {
         execution_trace,
         memory_state,
         errors: runtime_errors,
-    } = crate::interpreter::interpret(&program);
+        awaiting_input,
+    } = crate::interpreter::interpret_with_input(&program, input);
 
-    let success = runtime_errors.is_empty();
+    let success = runtime_errors.is_empty() && !awaiting_input;
     all_errors.extend(runtime_errors);
 
     CompileResult {
@@ -122,6 +137,7 @@ pub fn process_source(source: &str) -> CompileResult {
         execution_trace,
         warnings: semantic_warnings,
         success,
+        awaiting_input,
     }
 }
 
@@ -181,6 +197,30 @@ while i < 8 {
         assert!(result.success, "Errors: {:?}", result.errors);
         let lines: Vec<&str> = result.output.trim().lines().collect();
         assert_eq!(lines, vec!["0", "1", "1", "2", "3", "5", "8", "13"]);
+    }
+
+    #[test]
+    fn interactive_input_replays_the_program_with_each_new_line() {
+        let source = "var a = read(\"a: \")\nvar b = read(\"b: \")\nprint(a * b)";
+        let first = process_source(source);
+        assert!(first.awaiting_input && !first.success && first.errors.is_empty());
+        assert_eq!(first.output, "a: ");
+
+        let second = process_source_with_input(source, vec!["6".into()]);
+        assert!(second.awaiting_input);
+        assert_eq!(second.output, "a: 6\nb: ");
+
+        let done = process_source_with_input(source, vec!["6".into(), "7".into()]);
+        assert!(done.success && !done.awaiting_input, "{:?}", done.errors);
+        assert_eq!(done.output, "a: 6\nb: 7\n42\n");
+        assert_eq!(done.tokens, first.tokens);
+    }
+
+    #[test]
+    fn compile_errors_never_wait_for_input() {
+        let result = process_source("var x = read(\n");
+        assert!(!result.awaiting_input);
+        assert!(!result.errors.is_empty());
     }
 
     #[test]

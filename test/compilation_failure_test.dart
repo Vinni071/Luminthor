@@ -17,6 +17,7 @@ const successfulResult = CompileResult(
   executionTrace: [],
   warnings: [],
   success: true,
+  awaitingInput: false,
 );
 
 void main() {
@@ -24,7 +25,7 @@ void main() {
       (tester) async {
     var shouldFail = true;
     final container = ProviderContainer(overrides: [
-      sourceCompilerProvider.overrideWithValue((source) async {
+      sourceCompilerProvider.overrideWithValue((source, input) async {
         if (shouldFail) throw StateError('Incompatible native library');
         return successfulResult;
       }),
@@ -63,7 +64,7 @@ void main() {
       () async {
     final pending = Completer<CompileResult>();
     final container = ProviderContainer(overrides: [
-      sourceCompilerProvider.overrideWithValue((source) => pending.future),
+      sourceCompilerProvider.overrideWithValue((source, input) => pending.future),
     ]);
     addTearDown(container.dispose);
     final notifier = container.read(editorProvider.notifier);

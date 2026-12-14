@@ -18,10 +18,20 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 Future<CompileResult> processSource({required String source}) =>
     RustLib.instance.api.crateApiProcessSource(source: source);
 
+/// Same as [`process_source`], feeding `input` to the program's `read`
+/// expressions, one line per `read`, in order.
+///
+/// Execution is deterministic, so an interactive console can call this again
+/// with the lines typed so far whenever the result is `awaiting_input`.
+Future<CompileResult> processSourceWithInput(
+        {required String source, required List<String> input}) =>
+    RustLib.instance.api
+        .crateApiProcessSourceWithInput(source: source, input: input);
+
 /// Tokenize source code only (for the token viewer).
-Future<(List<TokenInfo>, List<String>)> tokenizeOnly({
-  required String source,
-}) => RustLib.instance.api.crateApiTokenizeOnly(source: source);
+Future<(List<TokenInfo>, List<String>)> tokenizeOnly(
+        {required String source}) =>
+    RustLib.instance.api.crateApiTokenizeOnly(source: source);
 
 /// Parse source code and return the AST view (for the AST viewer).
 Future<AstNodeView> parseOnly({required String source}) =>
@@ -53,6 +63,10 @@ class CompileResult {
   /// Whether execution completed successfully
   final bool success;
 
+  /// Execution paused at a `read` because every input line was used.
+  /// Run again with one more line in `input` to continue the program.
+  final bool awaitingInput;
+
   const CompileResult({
     required this.tokens,
     this.ast,
@@ -62,6 +76,7 @@ class CompileResult {
     required this.executionTrace,
     required this.warnings,
     required this.success,
+    required this.awaitingInput,
   });
 
   @override
@@ -73,7 +88,8 @@ class CompileResult {
       memoryState.hashCode ^
       executionTrace.hashCode ^
       warnings.hashCode ^
-      success.hashCode;
+      success.hashCode ^
+      awaitingInput.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -87,5 +103,6 @@ class CompileResult {
           memoryState == other.memoryState &&
           executionTrace == other.executionTrace &&
           warnings == other.warnings &&
-          success == other.success;
+          success == other.success &&
+          awaitingInput == other.awaitingInput;
 }

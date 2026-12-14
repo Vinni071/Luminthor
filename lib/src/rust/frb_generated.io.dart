@@ -5,17 +5,14 @@
 
 import 'api.dart';
 import 'ast.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
-
 import 'errors.dart';
 import 'frb_generated.dart';
 import 'interpreter.dart';
 import 'interpreter/environment.dart';
 import 'lexer.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -100,8 +97,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   (List<TokenInfo>, List<String>) dco_decode_record_list_token_info_list_string(
-    dynamic raw,
-  );
+      dynamic raw);
 
   @protected
   (String, Value) dco_decode_record_string_value(dynamic raw);
@@ -135,8 +131,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Map<String, Value> sse_decode_Map_String_value_None(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -149,8 +144,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AstNodeView sse_decode_box_autoadd_ast_node_view(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   Span sse_decode_box_autoadd_span(SseDeserializer deserializer);
@@ -178,26 +172,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CompileError> sse_decode_list_compile_error(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ExecutionStep> sse_decode_list_execution_step(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
   List<(String, Value)> sse_decode_list_record_string_value(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<ScopeSnapshot> sse_decode_list_scope_snapshot(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   List<TokenInfo> sse_decode_list_token_info(SseDeserializer deserializer);
@@ -207,16 +197,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AstNodeView? sse_decode_opt_box_autoadd_ast_node_view(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   Span? sse_decode_opt_box_autoadd_span(SseDeserializer deserializer);
 
   @protected
   (List<TokenInfo>, List<String>) sse_decode_record_list_token_info_list_string(
-    SseDeserializer deserializer,
-  );
+      SseDeserializer deserializer);
 
   @protected
   (String, Value) sse_decode_record_string_value(SseDeserializer deserializer);
@@ -253,9 +241,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_Map_String_value_None(
-    Map<String, Value> self,
-    SseSerializer serializer,
-  );
+      Map<String, Value> self, SseSerializer serializer);
 
   @protected
   void sse_encode_String(String self, SseSerializer serializer);
@@ -268,9 +254,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_ast_node_view(
-    AstNodeView self,
-    SseSerializer serializer,
-  );
+      AstNodeView self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_span(Span self, SseSerializer serializer);
@@ -295,69 +279,49 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_ast_node_view(
-    List<AstNodeView> self,
-    SseSerializer serializer,
-  );
+      List<AstNodeView> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_compile_error(
-    List<CompileError> self,
-    SseSerializer serializer,
-  );
+      List<CompileError> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_execution_step(
-    List<ExecutionStep> self,
-    SseSerializer serializer,
-  );
+      List<ExecutionStep> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_strict(
-    Uint8List self,
-    SseSerializer serializer,
-  );
+      Uint8List self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_record_string_value(
-    List<(String, Value)> self,
-    SseSerializer serializer,
-  );
+      List<(String, Value)> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_scope_snapshot(
-    List<ScopeSnapshot> self,
-    SseSerializer serializer,
-  );
+      List<ScopeSnapshot> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_token_info(
-    List<TokenInfo> self,
-    SseSerializer serializer,
-  );
+      List<TokenInfo> self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_ast_node_view(
-    AstNodeView? self,
-    SseSerializer serializer,
-  );
+      AstNodeView? self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_box_autoadd_span(Span? self, SseSerializer serializer);
 
   @protected
   void sse_encode_record_list_token_info_list_string(
-    (List<TokenInfo>, List<String>) self,
-    SseSerializer serializer,
-  );
+      (List<TokenInfo>, List<String>) self, SseSerializer serializer);
 
   @protected
   void sse_encode_record_string_value(
-    (String, Value) self,
-    SseSerializer serializer,
-  );
+      (String, Value) self, SseSerializer serializer);
 
   @protected
   void sse_encode_scope_snapshot(ScopeSnapshot self, SseSerializer serializer);
@@ -392,9 +356,9 @@ class RustLibWire implements BaseWire {
 
   /// Holds the symbol lookup function.
   final ffi.Pointer<T> Function<T extends ffi.NativeType>(String symbolName)
-  _lookup;
+      _lookup;
 
   /// The symbols are looked up in [dynamicLibrary].
   RustLibWire(ffi.DynamicLibrary dynamicLibrary)
-    : _lookup = dynamicLibrary.lookup;
+      : _lookup = dynamicLibrary.lookup;
 }

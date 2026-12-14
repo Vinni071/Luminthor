@@ -38,7 +38,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.12.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1078689366;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -38226886;
 
 // Section: executor
 
@@ -106,6 +106,43 @@ fn wire__crate__api__process_source_impl(
             move |context| {
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Result::<_, ()>::Ok(crate::api::process_source(&api_source))?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__process_source_with_input_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "process_source_with_input",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_source = <String>::sse_decode(&mut deserializer);
+            let api_input = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok(crate::api::process_source_with_input(
+                        &api_source,
+                        api_input,
+                    ))?;
                     Ok(output_ok)
                 })())
             }
@@ -257,6 +294,7 @@ impl SseDecode for crate::api::CompileResult {
             <Vec<crate::interpreter::ExecutionStep>>::sse_decode(deserializer);
         let mut var_warnings = <Vec<String>>::sse_decode(deserializer);
         let mut var_success = <bool>::sse_decode(deserializer);
+        let mut var_awaitingInput = <bool>::sse_decode(deserializer);
         return crate::api::CompileResult {
             tokens: var_tokens,
             ast: var_ast,
@@ -266,6 +304,7 @@ impl SseDecode for crate::api::CompileResult {
             execution_trace: var_executionTrace,
             warnings: var_warnings,
             success: var_success,
+            awaiting_input: var_awaitingInput,
         };
     }
 }
@@ -594,7 +633,8 @@ fn pde_ffi_dispatcher_primary_impl(
     match func_id {
         1 => wire__crate__api__parse_only_impl(port, ptr, rust_vec_len, data_len),
         2 => wire__crate__api__process_source_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__tokenize_only_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__process_source_with_input_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__tokenize_only_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -702,6 +742,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::CompileResult {
             self.execution_trace.into_into_dart().into_dart(),
             self.warnings.into_into_dart().into_dart(),
             self.success.into_into_dart().into_dart(),
+            self.awaiting_input.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -942,6 +983,7 @@ impl SseEncode for crate::api::CompileResult {
         <Vec<crate::interpreter::ExecutionStep>>::sse_encode(self.execution_trace, serializer);
         <Vec<String>>::sse_encode(self.warnings, serializer);
         <bool>::sse_encode(self.success, serializer);
+        <bool>::sse_encode(self.awaiting_input, serializer);
     }
 }
 

@@ -37,6 +37,11 @@ const _keywords = [
       detail: 'Imprimir um valor',
       text: 'print(',
       suffix: ');'),
+  LumiCompletion(
+      label: 'read',
+      detail: 'Ler uma entrada do teclado',
+      text: 'read(',
+      suffix: ')'),
   LumiCompletion(label: 'if', detail: 'Condição', text: 'if '),
   LumiCompletion(label: 'else', detail: 'Alternativa', text: 'else '),
   LumiCompletion(label: 'while', detail: 'Repetição while', text: 'while '),

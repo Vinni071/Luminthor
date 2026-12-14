@@ -24,6 +24,9 @@ class EditorNotifier extends Notifier<CompilerState> {
   /// finished after the code was edited are discarded.
   int _sourceRevision = 0;
 
+  /// Incremented on every run so only the latest run updates the state.
+  int _runRevision = 0;
+
   @override
   CompilerState build() {
     final source =
@@ -76,20 +79,38 @@ class EditorNotifier extends Notifier<CompilerState> {
     state = CompilerState.idle(document.source);
   }
 
-  Future<void> runCompilation() async {
-    final revision = _sourceRevision;
+  /// Runs the program from the start, discarding lines typed in a previous run.
+  Future<void> runCompilation() => _execute(const []);
+
+  /// Gives [line] to the `read` the program is waiting on and continues.
+  ///
+  /// The engine has no paused process to resume: it replays the program with
+  /// every line typed so far, which yields the same steps up to this `read`.
+  Future<void> submitInput(String line) async {
+    if (!state.isAwaitingInput) return;
+    await _execute([...state.input, line], keepOutput: true);
+  }
+
+  Future<void> _execute(List<String> input, {bool keepOutput = false}) async {
+    final revision = ++_runRevision;
+    final sourceRevision = _sourceRevision;
     state = state.copyWith(
+      input: input,
       isLoading: true,
       isDebugging: false,
       currentStepIndex: -1,
-      compileResult: () => null,
+      // Keeps the console transcript on screen while the program continues.
+      compileResult: keepOutput ? null : () => null,
     );
+    bool isStale() =>
+        revision != _runRevision || sourceRevision != _sourceRevision;
     try {
-      final result = await ref.read(sourceCompilerProvider)(state.source);
-      if (revision != _sourceRevision) return;
+      final result =
+          await ref.read(sourceCompilerProvider)(state.source, input);
+      if (isStale()) return;
       state = state.copyWith(compileResult: () => result, isLoading: false);
     } catch (error, stack) {
-      if (revision != _sourceRevision) return;
+      if (isStale()) return;
       reportError('Falha na comunicação com a engine Lumi', error, stack);
       state = state.copyWith(
         isLoading: false,

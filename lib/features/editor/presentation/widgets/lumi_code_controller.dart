@@ -54,7 +54,7 @@ class LumiCodeController extends TextEditingController {
       RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"'),
       // Keywords
       RegExp(
-        r'\b(?:var|const|if|else|while|for|fn|return|print|true|false|null|and|or|not|in|break|continue)\b',
+        r'\b(?:var|const|if|else|while|for|fn|return|print|read|true|false|null|and|or|not|in|break|continue)\b',
       ),
       // Numbers
       RegExp(r'\b\d+(?:\.\d+)?\b'),

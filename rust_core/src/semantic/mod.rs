@@ -421,6 +421,12 @@ impl SemanticAnalyzer {
                 self.analyze_expr(end);
             }
 
+            ExprKind::Read { prompt } => {
+                if let Some(prompt) = prompt {
+                    self.analyze_expr(prompt);
+                }
+            }
+
             // Literals don't need analysis
             ExprKind::IntLiteral(_)
             | ExprKind::FloatLiteral(_)
@@ -643,6 +649,19 @@ mod tests {
         let errors = analyze_source("var x = 10 / 0").unwrap_err();
         let span = errors[0].span().expect("span");
         assert_eq!((span.line, span.column), (1, 14));
+    }
+
+    #[test]
+    fn test_read_prompt_is_analyzed() {
+        assert!(analyze_source("var n = read()\nprint(n)").is_ok());
+        let errors = analyze_source("var n = read(mensagem)").unwrap_err();
+        assert!(errors[0].to_string().contains("'mensagem' não foi declarada"));
+    }
+
+    #[test]
+    fn test_read_value_is_not_known_before_execution() {
+        // The divisor comes from the keyboard, so it is only checked at runtime.
+        assert!(analyze_source("const d = read()\nprint(10 / d)").is_ok());
     }
 
     #[test]

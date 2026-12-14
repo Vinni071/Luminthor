@@ -60,6 +60,26 @@ void main() async {
     expect((yVal as Value_Int).field0, equals(20));
   });
 
+  test('read pauses for input and converts the typed lines via Rust FFI',
+      () async {
+    const source = 'var n = read("n: ")\nvar t = read()\nprint(t + n * 2)';
+    final waiting = await processSourceWithInput(source: source, input: []);
+    expect(waiting.awaitingInput, isTrue);
+    expect(waiting.success, isFalse);
+    expect(waiting.errors, isEmpty);
+    expect(waiting.output, 'n: ');
+
+    final done =
+        await processSourceWithInput(source: source, input: ['2.5', 'x = ']);
+    expect(done.awaitingInput, isFalse);
+    expect(done.success, isTrue);
+    expect(done.output, 'n: 2.5\nx = \nx = 5\n');
+    expect(done.memoryState['n'], const Value.float(2.5));
+    expect(done.memoryState['t'], const Value.string('x = '));
+    expect(done.executionTrace.where((step) => step.action == 'read'),
+        hasLength(2));
+  });
+
   test('Home templates execute or produce their intended diagnostics',
       () async {
     for (var index = 0; index < EditorTemplates.templates.length; index++) {

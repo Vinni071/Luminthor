@@ -9,13 +9,13 @@
 //! - If/else conditionals
 //! - While and for loops
 //! - Functions with lexical scoping
-//! - Print output
+//! - Print output and keyboard input (`read`)
 //! - Break/continue control flow
 //! - Step-by-step execution with full state snapshots
 
 pub mod environment;
 
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 
 use environment::{Environment, ScopeSnapshot, Value};
 use crate::ast::*;
@@ -56,6 +56,9 @@ pub struct InterpreterResult {
     pub memory_state: HashMap<String, Value>,
     /// Errors encountered during execution
     pub errors: Vec<CompileError>,
+    /// Execution stopped at a `read` with no input left to consume.
+    /// Running again with one more input line continues from this point.
+    pub awaiting_input: bool,
 }
 
 /// Control flow signals for break/continue/return.
@@ -77,6 +80,10 @@ pub struct Interpreter {
     /// Maximum number of execution steps (prevents infinite loops)
     max_steps: usize,
     step_count: usize,
+    /// Lines the user typed, consumed in order by `read`
+    input: VecDeque<String>,
+    /// Set when a `read` found no input left; the run stops without an error
+    awaiting_input: bool,
 }
 
 impl Interpreter {
@@ -89,7 +96,15 @@ impl Interpreter {
             functions: HashMap::new(),
             max_steps: 10_000,
             step_count: 0,
+            input: VecDeque::new(),
+            awaiting_input: false,
         }
+    }
+
+    /// Provide the lines `read` will consume, in order.
+    pub fn with_input(mut self, input: Vec<String>) -> Self {
+        self.input = input.into();
+        self
     }
 
     /// Set the maximum number of execution steps.
@@ -143,7 +158,10 @@ impl Interpreter {
                     break;
                 }
                 Err(e) => {
-                    errors.push(e);
+                    // Waiting for the keyboard is a pause, not a failure.
+                    if !self.awaiting_input {
+                        errors.push(e);
+                    }
                     break;
                 }
             }
@@ -154,6 +172,7 @@ impl Interpreter {
             execution_trace: self.trace.clone(),
             memory_state: self.env.snapshot_all(),
             errors,
+            awaiting_input: self.awaiting_input,
         }
     }
 
@@ -483,12 +502,52 @@ impl Interpreter {
 
             ExprKind::Group(inner) => self.eval_expr(inner),
 
+            ExprKind::Read { prompt } => self.read_input(prompt.as_deref(), &expr.span),
+
             ExprKind::Range { start: _, end } => {
                 // Range expressions evaluated lazily during for-loop
                 // For now, return the end value (simple range 0..N)
                 self.eval_expr(end)
             }
         }
+    }
+
+    /// Shows the prompt, then takes the next input line. The typed text is
+    /// echoed so the console reads like a terminal session.
+    fn read_input(&mut self, prompt: Option<&Expr>, span: &Span) -> Result<Value, CompileError> {
+        let prompt = match prompt {
+            Some(expr) => self.eval_expr(expr)?.display(),
+            None => String::new(),
+        };
+
+        let Some(line) = self.input.pop_front() else {
+            self.output.push(prompt);
+            self.awaiting_input = true;
+            return Err(CompileError::runtime(
+                "O programa está aguardando uma entrada",
+                Some(span.clone()),
+                self.call_stack.clone(),
+            ));
+        };
+
+        let value = Value::from_input(&line);
+        let echo = format!("{}{}\n", prompt, line.trim_end_matches(['\r', '\n']));
+        self.output.push(echo.clone());
+
+        self.step_count += 1;
+        self.trace.push(ExecutionStep {
+            line: span.line,
+            column: span.column,
+            action: "read".to_string(),
+            description: format!("Ler entrada: {} ({})", value.display(), value.type_name()),
+            variables: self.env.snapshot_all(),
+            scopes: self.env.snapshot_by_scope(),
+            scope_depth: self.env.depth(),
+            call_stack: self.call_stack.clone(),
+            output: Some(echo),
+        });
+
+        Ok(value)
     }
 
     fn eval_binary_op(
@@ -744,7 +803,12 @@ impl Default for Interpreter {
 
 /// Convenience function to interpret source code from the pipeline.
 pub fn interpret(program: &Program) -> InterpreterResult {
-    let mut interpreter = Interpreter::new();
+    interpret_with_input(program, Vec::new())
+}
+
+/// Interpret a program, feeding `input` to its `read` expressions in order.
+pub fn interpret_with_input(program: &Program, input: Vec<String>) -> InterpreterResult {
+    let mut interpreter = Interpreter::new().with_input(input);
     interpreter.interpret(program)
 }
 
@@ -898,6 +962,81 @@ while true {
 print(i)"#);
         assert!(result.errors.is_empty());
         assert_eq!(result.output.trim(), "3");
+    }
+
+    fn run_with_input(source: &str, input: &[&str]) -> InterpreterResult {
+        let (tokens, _) = tokenize(source);
+        let program = parse(tokens, source).expect("Parse failed");
+        interpret_with_input(&program, input.iter().map(|s| s.to_string()).collect())
+    }
+
+    #[test]
+    fn test_read_converts_typed_text() {
+        let source = "var a = read()\nvar b = read()\nvar c = read()\nvar d = read()\nprint(a + b)";
+        let result = run_with_input(source, &["2", "3.5", "-7", "Ana"]);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert!(!result.awaiting_input);
+        assert_eq!(result.memory_state.get("a"), Some(&Value::Int(2)));
+        assert_eq!(result.memory_state.get("b"), Some(&Value::Float(3.5)));
+        assert_eq!(result.memory_state.get("c"), Some(&Value::Int(-7)));
+        assert_eq!(result.memory_state.get("d"), Some(&Value::String("Ana".into())));
+        assert_eq!(result.output, "2\n3.5\n-7\nAna\n5.5\n");
+    }
+
+    #[test]
+    fn test_read_keeps_non_numeric_text() {
+        for (typed, expected) in [
+            (" 42 ", Value::Int(42)),
+            ("3,5", Value::String("3,5".into())),
+            ("1e5", Value::String("1e5".into())),
+            (".5", Value::String(".5".into())),
+            ("inf", Value::String("inf".into())),
+            ("true", Value::String("true".into())),
+            ("", Value::String(String::new())),
+            ("99999999999999999999", Value::String("99999999999999999999".into())),
+        ] {
+            assert_eq!(Value::from_input(typed), expected, "{typed:?}");
+        }
+    }
+
+    #[test]
+    fn test_read_prompt_is_shown_and_echoed() {
+        let result = run_with_input("var nome = read(\"Nome: \")\nprint(\"Oi, \" + nome)", &["Lia"]);
+        assert!(result.errors.is_empty());
+        assert_eq!(result.output, "Nome: Lia\nOi, Lia\n");
+        let step = result.execution_trace.iter().find(|s| s.action == "read").unwrap();
+        assert_eq!(step.output.as_deref(), Some("Nome: Lia\n"));
+        assert_eq!(step.line, 1);
+    }
+
+    #[test]
+    fn test_read_without_input_pauses_execution() {
+        let source = "print(\"início\")\nvar idade = read(\"Idade: \")\nprint(idade + 1)";
+        let result = run_with_input(source, &[]);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert!(result.awaiting_input);
+        assert_eq!(result.output, "início\nIdade: ");
+
+        let result = run_with_input(source, &["17"]);
+        assert!(!result.awaiting_input);
+        assert_eq!(result.output, "início\nIdade: 17\n18\n");
+    }
+
+    #[test]
+    fn test_read_inside_function_and_loop() {
+        let source = "fn ler() { return read() }\nvar soma = 0\nfor i in 3 { soma += ler() }\nprint(soma)";
+        let result = run_with_input(source, &["1", "2"]);
+        assert!(result.awaiting_input);
+        assert!(result.errors.is_empty());
+        let result = run_with_input(source, &["1", "2", "3"]);
+        assert_eq!(result.output, "1\n2\n3\n6\n");
+    }
+
+    #[test]
+    fn test_runtime_error_after_read_is_reported() {
+        let result = run_with_input("var d = read()\nprint(10 / d)", &["0"]);
+        assert!(!result.awaiting_input);
+        assert!(result.errors[0].to_string().contains("Divisão por zero"));
     }
 
     #[test]

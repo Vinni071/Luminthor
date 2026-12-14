@@ -54,6 +54,12 @@ const lumiKeyboardShortcuts = [
     text: 'print(',
     suffix: ');',
   ),
+  LumiKeyboardShortcut(
+    label: 'read',
+    tooltip: 'Ler uma entrada do teclado',
+    text: 'read(',
+    suffix: ')',
+  ),
   LumiKeyboardShortcut(label: 'if', tooltip: 'Condição', text: 'if '),
   LumiKeyboardShortcut(label: 'else', tooltip: 'Alternativa', text: 'else '),
   LumiKeyboardShortcut(

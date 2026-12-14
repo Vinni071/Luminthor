@@ -378,7 +378,11 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
               width: double.infinity,
               color: context.editorColors.console,
               child: _activeTab == 0
-                  ? _buildOutputTab(outputText, hasErrors)
+                  ? _buildOutputTab(
+                      outputText,
+                      hasErrors,
+                      awaitingInput: state.isAwaitingInput,
+                    )
                   : _buildDiagnosticsTab(result?.errors ?? [], state.source),
             ),
           ),
@@ -387,7 +391,22 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
     );
   }
 
-  Widget _buildOutputTab(String output, bool hasErrors) {
+  Widget _buildOutputTab(
+    String output,
+    bool hasErrors, {
+    required bool awaitingInput,
+  }) {
+    if (awaitingInput) {
+      return Column(
+        children: [
+          Expanded(child: _ConsoleOutput(output: output, followEnd: true)),
+          _ConsoleInputField(
+            onSubmit: ref.read(editorProvider.notifier).submitInput,
+          ),
+        ],
+      );
+    }
+
     if (output.isEmpty) {
       return Center(
         child: SingleChildScrollView(
@@ -418,16 +437,7 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(14),
-      child: SelectableText(
-        output,
-        style: AppTheme.consoleTextStyle.copyWith(
-          color: context.editorColors.success,
-          fontSize: 12,
-        ),
-      ),
-    );
+    return _ConsoleOutput(output: output);
   }
 
   Widget _buildDiagnosticsTab(List<CompileError> errors, String source) {
@@ -549,6 +559,134 @@ class _ConsoleTabButton extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Program output. With [followEnd], it scrolls to the last line so the
+/// prompt of a `read` stays visible above the input field.
+class _ConsoleOutput extends StatefulWidget {
+  final String output;
+  final bool followEnd;
+
+  const _ConsoleOutput({required this.output, this.followEnd = false});
+
+  @override
+  State<_ConsoleOutput> createState() => _ConsoleOutputState();
+}
+
+class _ConsoleOutputState extends State<_ConsoleOutput> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollToEnd();
+  }
+
+  @override
+  void didUpdateWidget(_ConsoleOutput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.output != widget.output) _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
+    if (!widget.followEnd) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      controller: _scrollController,
+      padding: const EdgeInsets.all(14),
+      child: SizedBox(
+        width: double.infinity,
+        child: SelectableText(
+          widget.output,
+          style: AppTheme.consoleTextStyle.copyWith(
+            color: context.editorColors.success,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Line the user types for the `read` the program is waiting on.
+class _ConsoleInputField extends StatefulWidget {
+  final ValueChanged<String> onSubmit;
+
+  const _ConsoleInputField({required this.onSubmit});
+
+  @override
+  State<_ConsoleInputField> createState() => _ConsoleInputFieldState();
+}
+
+class _ConsoleInputFieldState extends State<_ConsoleInputField> {
+  final _controller = TextEditingController();
+
+  void _submit() {
+    widget.onSubmit(_controller.text);
+    _controller.clear();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.editorColors;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      decoration: BoxDecoration(
+        color: colors.consoleCard,
+        border: Border(top: BorderSide(color: colors.divider)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.keyboard_alt_outlined, size: 16, color: colors.subtle),
+          const SizedBox(width: 8),
+          Expanded(
+            child: TextField(
+              key: const ValueKey('console-input'),
+              controller: _controller,
+              autofocus: true,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _submit(),
+              style: AppTheme.consoleTextStyle.copyWith(
+                color: colors.text,
+                fontSize: 12,
+              ),
+              decoration: InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                hintText: 'O programa está esperando uma entrada',
+                hintStyle: TextStyle(color: colors.muted, fontSize: 12),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Enviar entrada',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.send_rounded, size: 18, color: colors.success),
+            onPressed: _submit,
+          ),
+        ],
       ),
     );
   }

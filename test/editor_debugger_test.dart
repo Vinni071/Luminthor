@@ -33,6 +33,7 @@ CompileResult compileResult(List<ExecutionStep> trace,
       executionTrace: trace,
       warnings: const [],
       success: errors.isEmpty,
+      awaitingInput: false,
     );
 
 ExecutionStep step(int line,

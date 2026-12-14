@@ -128,6 +128,20 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     final result = ref.read(editorProvider).compileResult;
     final isSuccessful = result != null && result.success;
 
+    if (result != null && result.awaitingInput) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'O programa está esperando uma entrada. Digite no console.',
+            style: TextStyle(color: context.editorColors.onStatus),
+          ),
+          backgroundColor: context.editorColors.secondary,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

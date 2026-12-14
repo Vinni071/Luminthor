@@ -6,6 +6,9 @@ import 'package:luminthor/src/rust/interpreter.dart';
 @immutable
 class CompilerState {
   final String source;
+
+  /// Lines typed in the console during the current run, in order.
+  final List<String> input;
   final CompileResult? compileResult;
   final bool isLoading;
   final bool isDebugging;
@@ -13,11 +16,16 @@ class CompilerState {
 
   const CompilerState({
     required this.source,
+    this.input = const [],
     this.compileResult,
     required this.isLoading,
     required this.isDebugging,
     required this.currentStepIndex,
   });
+
+  /// The program stopped at a `read` and the console should ask for a line.
+  bool get isAwaitingInput =>
+      !isLoading && (compileResult?.awaitingInput ?? false);
 
   ExecutionStep? get currentStep {
     final trace = compileResult?.executionTrace;
@@ -43,13 +51,15 @@ class CompilerState {
 
   /// Editable [source] with no compilation result and no debug session.
   const CompilerState.idle(this.source)
-      : compileResult = null,
+      : input = const [],
+        compileResult = null,
         isLoading = false,
         isDebugging = false,
         currentStepIndex = -1;
 
   CompilerState copyWith({
     String? source,
+    List<String>? input,
     CompileResult? Function()? compileResult,
     bool? isLoading,
     bool? isDebugging,
@@ -57,6 +67,7 @@ class CompilerState {
   }) {
     return CompilerState(
       source: source ?? this.source,
+      input: input ?? this.input,
       compileResult:
           compileResult != null ? compileResult() : this.compileResult,
       isLoading: isLoading ?? this.isLoading,

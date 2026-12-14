@@ -82,6 +82,7 @@ const result = CompileResult(
   ],
   warnings: [],
   success: true,
+  awaitingInput: false,
 );
 
 void main() {
@@ -186,7 +187,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final container = ProviderContainer(overrides: [
-      sourceCompilerProvider.overrideWithValue((_) async => result),
+      sourceCompilerProvider.overrideWithValue((_, __) async => result),
     ]);
     addTearDown(container.dispose);
     container.read(settingsProvider.notifier).toggleTheme();
@@ -250,7 +251,7 @@ void main() {
   testWidgets('Light diagnostics keep errors, source and suggestions readable',
       (tester) async {
     final container = ProviderContainer(overrides: [
-      sourceCompilerProvider.overrideWithValue((_) async => const CompileResult(
+      sourceCompilerProvider.overrideWithValue((_, __) async => const CompileResult(
             tokens: [],
             output: '',
             errors: [
@@ -264,6 +265,7 @@ void main() {
             executionTrace: [],
             warnings: [],
             success: false,
+            awaitingInput: false,
           )),
     ]);
     addTearDown(container.dispose);

@@ -323,6 +323,7 @@ class _DebuggerTabState extends ConsumerState<DebuggerTab>
         'fn_call': 'Chamada de função',
         'return': 'Retorno',
         'print': 'Impressão',
+        'read': 'Leitura de entrada',
         'break': 'Saída da repetição',
         'continue': 'Próxima iteração',
       }[action] ??

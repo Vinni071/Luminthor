@@ -11,7 +11,7 @@ Este documento descreve a linguagem como ela está implementada em [rust_core/](
 3. [Tipos e valores](#3-tipos-e-valores)
 4. [Variáveis e constantes](#4-variáveis-e-constantes)
 5. [Operadores](#5-operadores)
-6. [Saída com `print`](#6-saída-com-print)
+6. [Saída com `print` e entrada com `read`](#6-saída-com-print-e-entrada-com-read)
 7. [Condicionais](#7-condicionais)
 8. [Repetições](#8-repetições)
 9. [Funções](#9-funções)
@@ -71,7 +71,7 @@ Nomes de variáveis, constantes, parâmetros e funções começam com letra ou `
 
 ```text
 var   const  if     else    while  for    in
-fn    return print  break   continue
+fn    return print  read    break   continue
 true  false  null   and     or     not
 ```
 
@@ -224,7 +224,9 @@ print(5 and "oi")       // true
 
 ---
 
-## 6. Saída com `print`
+## 6. Saída com `print` e entrada com `read`
+
+### Saída
 
 ```lumi
 print("Olá")
@@ -235,7 +237,42 @@ print("Total: " + total)
 - `print` recebe exatamente **uma** expressão, entre parênteses. Para mostrar vários valores, concatene: `print("x = " + x + ", y = " + y)`.
 - Cada `print` termina com uma quebra de linha.
 - `print` é uma instrução, não uma função: não pode ser usada dentro de expressões (`var r = print(1)` é inválido).
-- Não há entrada de dados (leitura do teclado) na linguagem.
+
+### Entrada
+
+`read()` lê uma linha digitada pelo usuário e devolve o valor lido. Com um argumento, `read("mensagem")` mostra a mensagem antes de esperar a digitação.
+
+```lumi
+var nome = read("Qual é o seu nome? ")
+var idade = read("Sua idade: ")
+print(nome + " fará " + (idade + 1) + " anos")
+```
+
+Console, com `Ana` e `17` digitados:
+
+```text
+Qual é o seu nome? Ana
+Sua idade: 17
+Ana fará 18 anos
+```
+
+- `read` é uma **expressão**: pode aparecer em qualquer lugar onde cabe um valor (`soma += read()`, `if read() == "s" { ... }`, argumento de função).
+- O valor lido segue as regras dos literais da linguagem:
+
+  | Digitado         | Valor               | Tipo      |
+  |------------------|---------------------|-----------|
+  | `42`, `-7`       | `42`, `-7`          | `inteiro` |
+  | `3.5`, `-0.25`   | `3.5`, `-0.25`      | `decimal` |
+  | `Ana`, `3,5`, `true`, vazio | o próprio texto | `texto` |
+
+  Espaços em volta de um número são ignorados. Use ponto, não vírgula, para decimais: `3,5` é lido como texto. `true` e `false` digitados também viram texto; compare com `read() == "true"`.
+- A mensagem pode ser qualquer expressão: `read("Nota " + (i + 1) + ": ")`.
+- No console, o que foi digitado aparece logo após a mensagem, como em um terminal.
+- O valor lido só existe durante a execução. Por isso, uma `const` com `read()` não é considerada na verificação de divisão por zero antes de executar: `const d = read()` seguido de `10 / d` com `0` digitado é erro de execução.
+
+#### Como a entrada funciona no Luminthor
+
+Quando a execução chega a um `read` e não há mais linhas digitadas, o programa pausa e o console mostra um campo para digitar. Ao enviar a linha, o Luminthor executa o programa de novo desde o início, entregando as linhas já digitadas aos `read` na mesma ordem. Como a execução é determinística, o resultado é o mesmo de continuar de onde parou, e o depurador mostra a execução completa, incluindo um passo `read` para cada leitura. Executar de novo pelo botão **Executar** descarta as linhas digitadas antes.
 
 ---
 
@@ -462,8 +499,7 @@ fn avisa(x) {
 ### O que a linguagem não tem
 
 - Listas, dicionários, objetos ou classes
-- Entrada de dados (leitura do teclado)
-- Funções nativas além de `print` (por exemplo: tamanho de texto, conversão de tipos, raiz quadrada)
+- Funções nativas além de `print` e `read` (por exemplo: tamanho de texto, conversão de tipos, raiz quadrada)
 - Funções anônimas ou funções como valores
 - Operadores `%=`, `++`, `--`, `**`
 - Laço `for` com intervalo personalizado (`a..b`) ou sobre texto
@@ -501,7 +537,8 @@ produto     → unario (("*" | "/" | "%") unario)*
 unario      → ("-" | "not") unario | chamada
 chamada     → primario ("(" (expressao ("," expressao)*)? ")")*
 primario    → INTEIRO | DECIMAL | TEXTO | "true" | "false" | "null"
-            | IDENT | "(" expressao ")"
+            | IDENT | leitura | "(" expressao ")"
+leitura     → "read" "(" expressao? ")"
 
 INTEIRO     → [0-9]+
 DECIMAL     → [0-9]+ "." [0-9]+
@@ -577,6 +614,16 @@ for i in 20 {
         print(i + " é primo")
     }
 }
+```
+
+### Soma de notas digitadas
+
+```lumi
+var soma = 0.0
+for i in 3 {
+    soma += read("Nota " + (i + 1) + ": ")
+}
+print("Média: " + soma / 3)
 ```
 
 ### Máximo divisor comum (recursivo)

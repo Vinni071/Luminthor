@@ -7,6 +7,7 @@
 //!   ide-cli "var x = 10; print(x)"
 //!   ide-cli --tokens-only "var x = 10"
 //!   ide-cli --ast-only "var x = 10"
+//!   ide-cli -i 6 -i 7 "print(read() * read())"
 
 use std::env;
 use ide_engine::api;
@@ -21,6 +22,7 @@ fn main() {
 
     let mut source = String::new();
     let mut mode = Mode::Full;
+    let mut input = Vec::new();
 
     let mut i = 1;
     while i < args.len() {
@@ -37,6 +39,17 @@ fn main() {
             }
             "--json" | "-j" => {
                 mode = Mode::Json;
+            }
+            "--input" | "-i" => {
+                i += 1;
+                match args.get(i) {
+                    Some(line) => input.push(line.clone()),
+                    None => {
+                        eprintln!("Error: --input requires a value.");
+                        print_usage();
+                        return;
+                    }
+                }
             }
             _ => {
                 source = args[i].clone();
@@ -57,8 +70,8 @@ fn main() {
     match mode {
         Mode::TokensOnly => run_tokens_only(&source),
         Mode::AstOnly => run_ast_only(&source),
-        Mode::Json => run_json(&source),
-        Mode::Full => run_full(&source),
+        Mode::Json => run_json(&source, input),
+        Mode::Full => run_full(&source, input),
     }
 }
 
@@ -84,6 +97,7 @@ OPTIONS:
     -t, --tokens-only   Show only the token stream
     -a, --ast-only      Show only the AST
     -j, --json          Output full result as JSON
+    -i, --input LINE    Line given to the next read() (repeat for more)
     -h, --help          Show this help message
 
 EXAMPLES:
@@ -91,6 +105,7 @@ EXAMPLES:
     ide-cli --tokens-only "var x = 10"
     ide-cli --ast-only "if x < 10 {{ print(x) }}"
     ide-cli --json "var x = 1 + 2"
+    ide-cli -i Ana "print(\"Oi, \" + read(\"Nome: \"))"
 "#
     );
 }
@@ -137,20 +152,20 @@ fn run_ast_only(source: &str) {
     }
 }
 
-fn run_json(source: &str) {
-    let result = api::process_source(source);
+fn run_json(source: &str, input: Vec<String>) {
+    let result = api::process_source_with_input(source, input);
     match serde_json::to_string_pretty(&result) {
         Ok(json) => println!("{}", json),
         Err(e) => eprintln!("JSON serialization error: {}", e),
     }
 }
 
-fn run_full(source: &str) {
+fn run_full(source: &str, input: Vec<String>) {
     println!("\n╔══════════════════════════════════════════════╗");
     println!("║          Luminthor Engine — Full Pipeline          ║");
     println!("╚══════════════════════════════════════════════╝");
 
-    let result = api::process_source(source);
+    let result = api::process_source_with_input(source, input);
 
     // ── Tokens ──
     println!("\n═══ TOKENS ({}) ═══\n", result.tokens.len());
@@ -224,6 +239,8 @@ fn run_full(source: &str) {
         "\n{}\n",
         if result.success {
             "✅ Program executed successfully!"
+        } else if result.awaiting_input {
+            "⌨️  Program is waiting for input: pass one more line with --input."
         } else {
             "❌ Program finished with errors."
         }

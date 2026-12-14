@@ -135,6 +135,10 @@ pub enum ExprKind {
     },
     /// Grouping: `(expr)`
     Group(Box<Expr>),
+    /// Keyboard input: `read()` or `read("prompt")`
+    Read {
+        prompt: Option<Box<Expr>>,
+    },
     /// Range expression: `0..10`
     Range {
         start: Box<Expr>,
@@ -521,6 +525,17 @@ impl AstNodeView {
                 node_type: "Expression".to_string(),
                 value: None,
                 children: vec![Self::from_expr(inner, id)],
+                span: expr.span.clone(),
+            },
+            ExprKind::Read { prompt } => AstNodeView {
+                id: current_id,
+                label: "Read".to_string(),
+                node_type: "Expression".to_string(),
+                value: None,
+                children: prompt
+                    .iter()
+                    .map(|p| Self::from_expr(p, id))
+                    .collect(),
                 span: expr.span.clone(),
             },
             ExprKind::Range { start, end } => AstNodeView {

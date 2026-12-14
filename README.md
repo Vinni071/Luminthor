@@ -23,6 +23,7 @@ Ao invés de ser apenas um editor com saída de texto, o Luminthor permite aos e
   - **Memory Inspector**: Veja os valores e os tipos em tempo de execução (`inteiro`, `decimal`, `texto`, `booleano`, `nulo`, `função`), com as variáveis separadas por escopo e preservação de nomes sombreados.
   - **Call Stack & Scopes**: Acompanhe o empilhamento das chamadas de funções e as profundidades de escopo isoladas do programa.
   - **Saída acumulada**: O console acompanha o passo selecionado, incluindo as impressões anteriores; retroceder remove da visualização as saídas posteriores.
+- ⌨️ **Entrada de dados**: `read()` e `read("mensagem")` leem uma linha digitada no console. O programa pausa no `read`, o console mostra um campo de digitação e a execução continua com o valor convertido para `inteiro`, `decimal` ou `texto`.
 - 📟 **Painel de Diagnósticos**: Console de saída padrão (`stdout`) e aba de diagnósticos ricos, exibindo a linha e coluna do erro com indicadores gráficos (`^`), sugestões semânticas inteligentes (*did you mean?*) e pilhas de erro detalhadas.
 
 ---
@@ -95,7 +96,8 @@ env -i HOME="$HOME" PATH="$PATH" DISPLAY="$DISPLAY" DBUS_SESSION_BUS_ADDRESS="$D
 O texto do TCC está em `TCC_Teorico/Projeto_LaTeX_TCC/trabalho.tex`. O registro da versão,
 os comandos e os resultados da validação estão em [docs/checkpoint/checkpoint-2026-10-10.md](docs/checkpoint/checkpoint-2026-10-10.md).
 A sintaxe atual usa `and`, `or` e `not`, aceita ponto e vírgula opcional e recebe uma expressão
-por chamada de `print`. O protótipo não possui comando `read` nem anotações de tipo como `x: int`.
+por chamada de `print`. No checkpoint, o protótipo não possuía comando `read` nem anotações de tipo como `x: int`;
+a entrada de dados com `read()` foi adicionada depois (veja [docs/linguagem-lumi.md](docs/linguagem-lumi.md#entrada)).
 O laço `for i in N` percorre os inteiros de zero até `N - 1`.
 
 Os testes automatizados verificam o motor, a ponte FFI e a interface. A avaliação com

@@ -52,6 +52,31 @@ impl Value {
         }
     }
 
+    /// Converts a line typed by the user into a value, reading it as a Lumi
+    /// literal would: whole numbers become `inteiro`, numbers with digits on
+    /// both sides of a `.` become `decimal`, and anything else stays `texto`.
+    pub fn from_input(line: &str) -> Value {
+        let text = line.trim_end_matches(['\r', '\n']);
+        let number = text.trim();
+        let digits = number.strip_prefix('-').unwrap_or(number);
+        let is_digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+
+        match digits.split_once('.') {
+            None if is_digits(digits) => {
+                if let Ok(v) = number.parse() {
+                    return Value::Int(v);
+                }
+            }
+            Some((whole, fraction)) if is_digits(whole) && is_digits(fraction) => {
+                if let Ok(v) = number.parse() {
+                    return Value::Float(v);
+                }
+            }
+            _ => {}
+        }
+        Value::String(text.to_string())
+    }
+
     /// Check if value is truthy.
     pub fn is_truthy(&self) -> bool {
         match self {

@@ -32,6 +32,8 @@ pub enum Token {
     Return,
     #[token("print")]
     Print,
+    #[token("read")]
+    Read,
     #[token("true")]
     True,
     #[token("false")]
@@ -165,7 +167,7 @@ impl Token {
     pub fn category(&self) -> TokenCategory {
         match self {
             Token::Var | Token::Const | Token::If | Token::Else | Token::While
-            | Token::For | Token::Fn | Token::Return | Token::Print | Token::True
+            | Token::For | Token::Fn | Token::Return | Token::Print | Token::Read | Token::True
             | Token::False | Token::Null | Token::And | Token::Or | Token::Not
             | Token::In | Token::Break | Token::Continue => TokenCategory::Keyword,
 
@@ -201,6 +203,7 @@ impl Token {
             Token::Fn => "Keyword(fn)",
             Token::Return => "Keyword(return)",
             Token::Print => "Keyword(print)",
+            Token::Read => "Keyword(read)",
             Token::True => "Keyword(true)",
             Token::False => "Keyword(false)",
             Token::Null => "Keyword(null)",
@@ -383,9 +386,9 @@ mod tests {
 
     #[test]
     fn test_keywords() {
-        let (tokens, errors) = tokenize("if else while for fn return print true false null");
+        let (tokens, errors) = tokenize("if else while for fn return print read true false null");
         assert!(errors.is_empty());
-        assert_eq!(tokens.len(), 10);
+        assert_eq!(tokens.len(), 11);
         assert!(tokens.iter().all(|t| t.token_type.starts_with("Keyword")));
     }
 
