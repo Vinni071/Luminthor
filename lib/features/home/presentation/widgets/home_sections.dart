@@ -433,6 +433,7 @@ class TemplateCard extends StatelessWidget {
     Icons.alt_route_rounded,
     Icons.repeat_rounded,
     Icons.functions_rounded,
+    Icons.grid_on_rounded,
     Icons.bug_report_outlined,
     Icons.layers_outlined,
   ];

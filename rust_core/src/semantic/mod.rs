@@ -73,6 +73,9 @@ impl SemanticAnalyzer {
 
     /// Analyze a complete program.
     pub fn analyze(&mut self, program: &Program) -> Result<(), Vec<CompileError>> {
+        // Built-in functions; a program may declare its own with the same name.
+        self.define_symbol("len".to_string(), false, true, Some(1));
+
         // First pass: register top-level function declarations
         for stmt in &program.statements {
             if let StmtKind::FnDecl { name, params, .. } = &stmt.kind {
@@ -201,30 +204,15 @@ impl SemanticAnalyzer {
 
             StmtKind::Assignment { target, value } => {
                 self.analyze_expr(value);
+                self.check_assignable(target, &stmt.span, false);
+            }
 
-                match self.lookup_symbol(target) {
-                    None => {
-                        let similar = self.find_similar_names(target);
-                        let suggestion = if similar.is_empty() {
-                            None
-                        } else {
-                            Some(format!("Você quis dizer '{}'?", similar.join("' ou '")))
-                        };
-                        self.errors.push(CompileError::semantic(
-                            format!("A variável '{}' não foi declarada", target),
-                            Some(stmt.span.clone()),
-                            suggestion,
-                        ));
-                    }
-                    Some(symbol) if !symbol.is_mutable && !symbol.is_function => {
-                        self.errors.push(CompileError::semantic(
-                            format!("Não é possível atribuir um valor à variável imutável '{}'", target),
-                            Some(stmt.span.clone()),
-                            Some("Use 'var' no lugar de 'const' para permitir alterações".to_string()),
-                        ));
-                    }
-                    _ => {}
+            StmtKind::IndexAssignment { target, indices, value } => {
+                for index in indices {
+                    self.analyze_expr(index);
                 }
+                self.analyze_expr(value);
+                self.check_assignable(target, &stmt.span, true);
             }
 
             StmtKind::If {
@@ -342,6 +330,46 @@ impl SemanticAnalyzer {
         }
     }
 
+    /// Reports an assignment to a name that is not declared or cannot change.
+    /// `element` marks `v[i] = ...`, which changes the vector stored in `target`.
+    fn check_assignable(&mut self, target: &str, span: &Span, element: bool) {
+        match self.lookup_symbol(target) {
+            None => {
+                let similar = self.find_similar_names(target);
+                let suggestion = if similar.is_empty() {
+                    None
+                } else {
+                    Some(format!("Você quis dizer '{}'?", similar.join("' ou '")))
+                };
+                self.errors.push(CompileError::semantic(
+                    format!("A variável '{}' não foi declarada", target),
+                    Some(span.clone()),
+                    suggestion,
+                ));
+            }
+            Some(symbol) if symbol.is_function => {
+                self.errors.push(CompileError::semantic(
+                    format!("'{}' é uma função e não pode receber um valor", target),
+                    Some(span.clone()),
+                    None,
+                ));
+            }
+            Some(symbol) if !symbol.is_mutable => {
+                let message = if element {
+                    format!("Não é possível alterar um elemento da variável imutável '{}'", target)
+                } else {
+                    format!("Não é possível atribuir um valor à variável imutável '{}'", target)
+                };
+                self.errors.push(CompileError::semantic(
+                    message,
+                    Some(span.clone()),
+                    Some("Use 'var' no lugar de 'const' para permitir alterações".to_string()),
+                ));
+            }
+            _ => {}
+        }
+    }
+
     // ── Expression Analysis ──────────────────────────────────
 
     fn analyze_expr(&mut self, expr: &Expr) {
@@ -419,6 +447,17 @@ impl SemanticAnalyzer {
             ExprKind::Range { start, end } => {
                 self.analyze_expr(start);
                 self.analyze_expr(end);
+            }
+
+            ExprKind::ArrayLiteral(elements) => {
+                for element in elements {
+                    self.analyze_expr(element);
+                }
+            }
+
+            ExprKind::Index { target, index } => {
+                self.analyze_expr(target);
+                self.analyze_expr(index);
             }
 
             ExprKind::Read { prompt } => {
@@ -662,6 +701,38 @@ mod tests {
     fn test_read_value_is_not_known_before_execution() {
         // The divisor comes from the keyboard, so it is only checked at runtime.
         assert!(analyze_source("const d = read()\nprint(10 / d)").is_ok());
+    }
+
+    #[test]
+    fn test_vectors_follow_assignment_rules() {
+        assert!(analyze_source("var v = [1, 2]\nv[0] = 3\nprint(len(v))").is_ok());
+        assert!(analyze_source("var m = [[0]]\nm[0][0] += 1").is_ok());
+
+        let errors = analyze_source("const v = [1, 2]\nv[0] = 3").unwrap_err();
+        assert!(errors[0].to_string().contains("alterar um elemento da variável imutável 'v'"));
+
+        let errors = analyze_source("for x in [[1]] { x[0] = 2 }").unwrap_err();
+        assert!(errors[0].to_string().contains("imutável 'x'"));
+
+        let errors = analyze_source("var vetor = [1]\nvetr[0] = 2").unwrap_err();
+        assert!(errors[0].to_string().contains("'vetr' não foi declarada"));
+
+        let errors = analyze_source("var v = [1]\nprint(v[indice])").unwrap_err();
+        assert!(errors[0].to_string().contains("'indice' não foi declarada"));
+    }
+
+    #[test]
+    fn test_len_is_builtin_with_one_argument() {
+        let errors = analyze_source("print(len([1], [2]))").unwrap_err();
+        assert!(errors[0].to_string().contains("espera 1"));
+        // A program may declare its own `len`.
+        assert!(analyze_source("fn len(a, b) { return a + b }\nprint(len(1, 2))").is_ok());
+    }
+
+    #[test]
+    fn test_functions_cannot_be_assigned() {
+        let errors = analyze_source("fn f() { return 1 }\nf = 2").unwrap_err();
+        assert!(errors[0].to_string().contains("é uma função"));
     }
 
     #[test]

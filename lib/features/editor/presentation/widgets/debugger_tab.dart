@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
 import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/features/editor/domain/lumi_value_format.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/shared/widgets/press_scale.dart';
 import 'package:luminthor/src/rust/interpreter/environment.dart';
@@ -323,6 +324,7 @@ class _DebuggerTabState extends ConsumerState<DebuggerTab>
         'fn_call': 'Chamada de função',
         'return': 'Retorno',
         'print': 'Impressão',
+        'index_assignment': 'Atribuição a elemento',
         'read': 'Leitura de entrada',
         'break': 'Saída da repetição',
         'continue': 'Próxima iteração',
@@ -380,43 +382,18 @@ class _DebuggerTabState extends ConsumerState<DebuggerTab>
                 children: names.map((name) {
                   final val = variables[name]!;
 
-                  // Get type and value representation
-                  String typeName = '';
-                  String displayVal = '';
-                  Color valColor = context.editorColors.text;
-
-                  val.when(
-                    int: (i) {
-                      typeName = 'inteiro';
-                      displayVal = '$i';
-                      valColor = context.editorColors.syntaxLiteralInt;
-                    },
-                    float: (f) {
-                      typeName = 'decimal';
-                      displayVal = '$f';
-                      valColor = context.editorColors.syntaxLiteralInt;
-                    },
-                    string: (s) {
-                      typeName = 'texto';
-                      displayVal = '"$s"';
-                      valColor = context.editorColors.syntaxLiteralString;
-                    },
-                    bool: (b) {
-                      typeName = 'booleano';
-                      displayVal = '$b';
-                      valColor = context.editorColors.syntaxLiteralBool;
-                    },
-                    null_: () {
-                      typeName = 'nulo';
-                      displayVal = 'null';
-                      valColor = context.editorColors.syntaxLiteralNull;
-                    },
-                    function: (name, params, bodyIndex) {
-                      typeName = 'função';
-                      displayVal = '$name(${params.join(", ")})';
-                      valColor = context.editorColors.primaryLight;
-                    },
-                  );
+                  final typeName = lumiTypeName(val);
+                  final displayVal = formatLumiValue(val);
+                  final valColor = switch (val) {
+                    Value_Int() ||
+                    Value_Float() =>
+                      context.editorColors.syntaxLiteralInt,
+                    Value_String() => context.editorColors.syntaxLiteralString,
+                    Value_Bool() => context.editorColors.syntaxLiteralBool,
+                    Value_Null() => context.editorColors.syntaxLiteralNull,
+                    Value_Array() => context.editorColors.secondary,
+                    Value_Function() => context.editorColors.primaryLight,
+                  };
 
                   return TableRow(
                     children: [

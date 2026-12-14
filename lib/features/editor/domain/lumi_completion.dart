@@ -42,6 +42,11 @@ const _keywords = [
       detail: 'Ler uma entrada do teclado',
       text: 'read(',
       suffix: ')'),
+  LumiCompletion(
+      label: 'len',
+      detail: 'Tamanho de um vetor ou texto',
+      text: 'len(',
+      suffix: ')'),
   LumiCompletion(label: 'if', detail: 'Condição', text: 'if '),
   LumiCompletion(label: 'else', detail: 'Alternativa', text: 'else '),
   LumiCompletion(label: 'while', detail: 'Repetição while', text: 'while '),

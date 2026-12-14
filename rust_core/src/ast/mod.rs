@@ -51,6 +51,13 @@ pub enum StmtKind {
         target: String,
         value: Expr,
     },
+    /// `v[i] = expr` or `m[i][j] += expr`: changes one element of the
+    /// vector stored in `target`, following `indices` from the outside in.
+    IndexAssignment {
+        target: String,
+        indices: Vec<Expr>,
+        value: Expr,
+    },
     /// `if cond { ... } else { ... }`
     If {
         condition: Expr,
@@ -135,6 +142,13 @@ pub enum ExprKind {
     },
     /// Grouping: `(expr)`
     Group(Box<Expr>),
+    /// Vector literal: `[1, 2, 3]`, `[]`, `[[1, 2], [3, 4]]`
+    ArrayLiteral(Vec<Expr>),
+    /// Element access: `v[i]`
+    Index {
+        target: Box<Expr>,
+        index: Box<Expr>,
+    },
     /// Keyboard input: `read()` or `read("prompt")`
     Read {
         prompt: Option<Box<Expr>>,
@@ -260,6 +274,19 @@ impl AstNodeView {
                     node_type: "Statement".to_string(),
                     value: Some(target.clone()),
                     children: vec![Self::from_expr(value, id)],
+                    span: stmt.span.clone(),
+                }
+            }
+            StmtKind::IndexAssignment { target, indices, value } => {
+                let mut children: Vec<AstNodeView> =
+                    indices.iter().map(|i| Self::from_expr(i, id)).collect();
+                children.push(Self::from_expr(value, id));
+                AstNodeView {
+                    id: current_id,
+                    label: "IndexAssignment".to_string(),
+                    node_type: "Statement".to_string(),
+                    value: Some(format!("{}{}", target, "[]".repeat(indices.len()))),
+                    children,
                     span: stmt.span.clone(),
                 }
             }
@@ -525,6 +552,22 @@ impl AstNodeView {
                 node_type: "Expression".to_string(),
                 value: None,
                 children: vec![Self::from_expr(inner, id)],
+                span: expr.span.clone(),
+            },
+            ExprKind::ArrayLiteral(elements) => AstNodeView {
+                id: current_id,
+                label: "Array".to_string(),
+                node_type: "Expression".to_string(),
+                value: Some(format!("{} elemento(s)", elements.len())),
+                children: elements.iter().map(|e| Self::from_expr(e, id)).collect(),
+                span: expr.span.clone(),
+            },
+            ExprKind::Index { target, index } => AstNodeView {
+                id: current_id,
+                label: "Index".to_string(),
+                node_type: "Expression".to_string(),
+                value: None,
+                children: vec![Self::from_expr(target, id), Self::from_expr(index, id)],
                 span: expr.span.clone(),
             },
             ExprKind::Read { prompt } => AstNodeView {

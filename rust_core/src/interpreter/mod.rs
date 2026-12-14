@@ -10,6 +10,7 @@
 //! - While and for loops
 //! - Functions with lexical scoping
 //! - Print output and keyboard input (`read`)
+//! - Vectors and matrices (vectors of vectors) with value semantics
 //! - Break/continue control flow
 //! - Step-by-step execution with full state snapshots
 
@@ -59,6 +60,25 @@ pub struct InterpreterResult {
     /// Execution stopped at a `read` with no input left to consume.
     /// Running again with one more input line continues from this point.
     pub awaiting_input: bool,
+}
+
+/// Most elements a vector may hold, counting the elements of nested vectors.
+/// Every trace step copies the variables, so large vectors would exhaust the
+/// memory of a phone long before the step limit.
+pub const MAX_VECTOR_ELEMENTS: usize = 1_000;
+
+/// Most levels of vectors inside vectors (a matrix uses 2).
+pub const MAX_VECTOR_DEPTH: usize = 16;
+
+/// Number of elements in `value` at every level, and how deeply it nests.
+fn vector_size(value: &Value) -> (usize, usize) {
+    match value {
+        Value::Array(items) => items.iter().fold((items.len(), 1), |(count, depth), item| {
+            let (c, d) = vector_size(item);
+            (count + c, depth.max(d + 1))
+        }),
+        _ => (0, 0),
+    }
 }
 
 /// Control flow signals for break/continue/return.
@@ -255,6 +275,37 @@ impl Interpreter {
                 Ok(ControlFlow::None)
             }
 
+            StmtKind::IndexAssignment { target, indices, value } => {
+                let mut positions = Vec::with_capacity(indices.len());
+                for index in indices {
+                    positions.push((self.eval_expr(index)?, index.span.clone()));
+                }
+                let val = self.eval_expr(value)?;
+
+                let mut container = self.env.get(target).cloned().ok_or_else(|| {
+                    CompileError::runtime(
+                        format!("A variável '{}' não foi declarada", target),
+                        Some(stmt.span.clone()),
+                        self.call_stack.clone(),
+                    )
+                })?;
+                self.store_element(&mut container, &positions, val.clone())?;
+                self.check_vector_size(&container, &stmt.span)?;
+                self.env.assign(target, container);
+
+                let path: String = positions
+                    .iter()
+                    .map(|(index, _)| format!("[{}]", index.display()))
+                    .collect();
+                self.record_step(
+                    &stmt.span,
+                    "index_assignment",
+                    &format!("Atribuir '{}{}' = {}", target, path, val.display()),
+                );
+
+                Ok(ControlFlow::None)
+            }
+
             StmtKind::If {
                 condition,
                 then_branch,
@@ -349,6 +400,28 @@ impl Interpreter {
                                 "for_iter",
                                 &format!("Repetição for: {} = {}", variable, i),
                             );
+
+                            let result = self.execute_block(body)?;
+                            self.env.pop_scope();
+
+                            match result {
+                                ControlFlow::Break => break,
+                                ControlFlow::Continue => continue,
+                                ControlFlow::Return(v) => return Ok(ControlFlow::Return(v)),
+                                ControlFlow::None => {}
+                            }
+                        }
+                    }
+                    Value::Array(items) => {
+                        // Iterates over a copy: changing the vector inside the
+                        // loop does not change the elements visited.
+                        for item in items {
+                            self.check_step_limit(&stmt.span)?;
+
+                            self.env.push_scope(false);
+                            let description = format!("Repetição for: {} = {}", variable, item.display());
+                            self.env.define(variable.clone(), item);
+                            self.record_step(&stmt.span, "for_iter", &description);
 
                             let result = self.execute_block(body)?;
                             self.env.pop_scope();
@@ -502,6 +575,24 @@ impl Interpreter {
 
             ExprKind::Group(inner) => self.eval_expr(inner),
 
+            ExprKind::ArrayLiteral(elements) => {
+                let items = elements
+                    .iter()
+                    .map(|e| self.eval_expr(e))
+                    .collect::<Result<Vec<_>, _>>()?;
+                let vector = Value::Array(items);
+                self.check_vector_size(&vector, &expr.span)?;
+                Ok(vector)
+            }
+
+            ExprKind::Index { target, index } => {
+                let container = self.eval_expr(target)?;
+                let position = self.eval_expr(index)?;
+                let items = self.as_vector(&container, &target.span)?;
+                let i = self.vector_position(items.len(), &position, &index.span)?;
+                Ok(items[i].clone())
+            }
+
             ExprKind::Read { prompt } => self.read_input(prompt.as_deref(), &expr.span),
 
             ExprKind::Range { start: _, end } => {
@@ -509,6 +600,142 @@ impl Interpreter {
                 // For now, return the end value (simple range 0..N)
                 self.eval_expr(end)
             }
+        }
+    }
+
+    // ── Vectors ──────────────────────────────────────────────
+
+    /// The elements of `value`, or an error when it is not a vector.
+    fn as_vector<'a>(&self, value: &'a Value, span: &Span) -> Result<&'a Vec<Value>, CompileError> {
+        match value {
+            Value::Array(items) => Ok(items),
+            other => Err(CompileError::runtime(
+                format!(
+                    "Não é possível usar índice em um valor do tipo {}; somente vetores têm elementos",
+                    other.type_name()
+                ),
+                Some(span.clone()),
+                self.call_stack.clone(),
+            )),
+        }
+    }
+
+    /// Checks that `index` is an integer between 0 and `len - 1`.
+    fn vector_position(&self, len: usize, index: &Value, span: &Span) -> Result<usize, CompileError> {
+        let error = |message: String| CompileError::runtime(message, Some(span.clone()), self.call_stack.clone());
+        let Value::Int(i) = index else {
+            return Err(error(format!(
+                "O índice de um vetor deve ser um inteiro, mas é do tipo {}",
+                index.type_name()
+            )));
+        };
+        match usize::try_from(*i) {
+            Ok(position) if position < len => Ok(position),
+            _ if len == 0 => Err(error(format!("Índice {} fora dos limites: o vetor está vazio", i))),
+            _ => Err(error(format!(
+                "Índice {} fora dos limites: o vetor tem {} elemento(s), com índices de 0 a {}",
+                i,
+                len,
+                len - 1
+            ))),
+        }
+    }
+
+    /// Replaces the element at `positions` (outermost first) inside `container`.
+    fn store_element(
+        &self,
+        container: &mut Value,
+        positions: &[(Value, Span)],
+        value: Value,
+    ) -> Result<(), CompileError> {
+        let Some(((index, span), rest)) = positions.split_first() else {
+            *container = value;
+            return Ok(());
+        };
+        let len = self.as_vector(container, span)?.len();
+        let position = self.vector_position(len, index, span)?;
+        let Value::Array(items) = container else { unreachable!() };
+        self.store_element(&mut items[position], rest, value)
+    }
+
+    /// Keeps vectors within [`MAX_VECTOR_ELEMENTS`] and [`MAX_VECTOR_DEPTH`].
+    fn check_vector_size(&self, value: &Value, span: &Span) -> Result<(), CompileError> {
+        let (count, depth) = vector_size(value);
+        self.check_vector_count(count, span)?;
+        if depth > MAX_VECTOR_DEPTH {
+            return Err(CompileError::runtime(
+                format!(
+                    "Vetores dentro de vetores passaram do limite de {} níveis (uma matriz usa 2)",
+                    MAX_VECTOR_DEPTH
+                ),
+                Some(span.clone()),
+                self.call_stack.clone(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn check_vector_count(&self, count: usize, span: &Span) -> Result<(), CompileError> {
+        if count > MAX_VECTOR_ELEMENTS {
+            return Err(CompileError::runtime(
+                format!(
+                    "O vetor ficaria com {} elementos, acima do limite de {} (somando os elementos de todos os níveis)",
+                    count, MAX_VECTOR_ELEMENTS
+                ),
+                Some(span.clone()),
+                self.call_stack.clone(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// `vetor * n`: the elements of `items`, `n` times in a row.
+    fn repeat_vector(&self, items: &[Value], times: i64, span: &Span) -> Result<Value, CompileError> {
+        let Ok(times) = usize::try_from(times) else {
+            return Err(CompileError::runtime(
+                format!("Não é possível repetir um vetor {} vezes; use um número a partir de 0", times),
+                Some(span.clone()),
+                self.call_stack.clone(),
+            ));
+        };
+        let count: usize = items.iter().map(|item| 1 + vector_size(item).0).sum();
+        self.check_vector_count(count.saturating_mul(times), span)?;
+        let repeated = items.iter().cycle().take(items.len() * times).cloned().collect();
+        Ok(Value::Array(repeated))
+    }
+
+    /// `==` between vectors: same length and every pair of elements equal.
+    fn vectors_equal(&self, a: &[Value], b: &[Value], span: &Span) -> Result<bool, CompileError> {
+        if a.len() != b.len() {
+            return Ok(false);
+        }
+        for (x, y) in a.iter().zip(b) {
+            if !self.eval_binary_op(x, &BinaryOperator::Equal, y, span)?.is_truthy() {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
+    /// Functions every program can call; a declared function of the same
+    /// name takes precedence.
+    fn call_builtin(&self, name: &str, args: &[Value], span: &Span) -> Option<Result<Value, CompileError>> {
+        match name {
+            "len" => Some(match args {
+                [Value::Array(items)] => Ok(Value::Int(items.len() as i64)),
+                [Value::String(text)] => Ok(Value::Int(text.chars().count() as i64)),
+                [other] => Err(CompileError::runtime(
+                    format!("len espera um vetor ou um texto, mas recebeu um valor do tipo {}", other.type_name()),
+                    Some(span.clone()),
+                    self.call_stack.clone(),
+                )),
+                _ => Err(CompileError::runtime(
+                    format!("A função 'len' espera 1 argumento(s), mas recebeu {}", args.len()),
+                    Some(span.clone()),
+                    self.call_stack.clone(),
+                )),
+            }),
+            _ => None,
         }
     }
 
@@ -558,6 +785,23 @@ impl Interpreter {
         span: &Span,
     ) -> Result<Value, CompileError> {
         match (left, op, right) {
+            // Vectors
+            (Value::Array(a), BinaryOperator::Add, Value::Array(b)) => {
+                let joined = Value::Array(a.iter().chain(b).cloned().collect());
+                self.check_vector_size(&joined, span)?;
+                Ok(joined)
+            }
+            (Value::Array(items), BinaryOperator::Multiply, Value::Int(n))
+            | (Value::Int(n), BinaryOperator::Multiply, Value::Array(items)) => {
+                self.repeat_vector(items, *n, span)
+            }
+            (Value::Array(a), BinaryOperator::Equal, Value::Array(b)) => {
+                Ok(Value::Bool(self.vectors_equal(a, b, span)?))
+            }
+            (Value::Array(a), BinaryOperator::NotEqual, Value::Array(b)) => {
+                Ok(Value::Bool(!self.vectors_equal(a, b, span)?))
+            }
+
             // Integer arithmetic
             (Value::Int(a), BinaryOperator::Add, Value::Int(b)) => Ok(Value::Int(a + b)),
             (Value::Int(a), BinaryOperator::Subtract, Value::Int(b)) => Ok(Value::Int(a - b)),
@@ -725,6 +969,12 @@ impl Interpreter {
         args: &[Value],
         span: &Span,
     ) -> Result<Value, CompileError> {
+        if !self.functions.contains_key(name) {
+            if let Some(result) = self.call_builtin(name, args, span) {
+                return result;
+            }
+        }
+
         // Look up the function
         let (params, body) = self.functions.get(name).cloned().ok_or_else(|| {
             CompileError::runtime(
@@ -1037,6 +1287,124 @@ print(i)"#);
         let result = run_with_input("var d = read()\nprint(10 / d)", &["0"]);
         assert!(!result.awaiting_input);
         assert!(result.errors[0].to_string().contains("Divisão por zero"));
+    }
+
+    fn error_of(source: &str) -> String {
+        let result = run(source);
+        assert!(!result.errors.is_empty(), "esperava erro em {source:?}");
+        result.errors[0].to_string()
+    }
+
+    #[test]
+    fn test_vector_basics() {
+        let result = run("var v = [10, 20, 30]\nv[1] = 25\nv[2] += 5\nprint(v)\nprint(v[0] + v[1])\nprint(len(v))");
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.output, "[10, 25, 35]\n35\n3\n");
+        assert_eq!(
+            result.memory_state.get("v"),
+            Some(&Value::Array(vec![Value::Int(10), Value::Int(25), Value::Int(35)]))
+        );
+    }
+
+    #[test]
+    fn test_matrix() {
+        let source = r#"var m = [[0] * 3] * 2
+m[1][2] = 7
+m[0][0] += 1
+print(m)
+print(len(m) + " x " + len(m[0]))
+var soma = 0
+for linha in m {
+    for x in linha {
+        soma += x
+    }
+}
+print(soma)"#;
+        let result = run(source);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.output, "[[1, 0, 0], [0, 0, 7]]\n2 x 3\n8\n");
+    }
+
+    #[test]
+    fn test_vectors_are_copied() {
+        let source = r#"fn zera(v) { v[0] = 0
+return v }
+var a = [1, 2]
+var b = a
+b[0] = 9
+var c = zera(a)
+var linhas = [[1]] * 2
+linhas[0][0] = 5
+print(a)
+print(b)
+print(c)
+print(linhas)"#;
+        let result = run(source);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.output, "[1, 2]\n[9, 2]\n[0, 2]\n[[5], [1]]\n");
+    }
+
+    #[test]
+    fn test_vector_operators_and_display() {
+        let result = run(r#"print([1] + [2, 3])
+print([] * 3)
+print(2 * ["a"])
+print([1, [2.5, "x"], true, null])
+print("v = " + [1, 2])
+print([1, 2] == [1, 2.0])
+print([1, 2] != [1])
+print([[1], [2]] == [[1], [2]])
+if [] { print("cheio") } else { print("vazio") }
+print(len("ação"))"#);
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(
+            result.output,
+            "[1, 2, 3]\n[]\n[\"a\", \"a\"]\n[1, [2.5, \"x\"], true, null]\nv = [1, 2]\ntrue\ntrue\ntrue\nvazio\n4\n"
+        );
+    }
+
+    #[test]
+    fn test_for_iterates_over_a_copy() {
+        let result = run("var v = [1, 2, 3]\nfor x in v {\n v[0] = 100\n print(x)\n}\nprint(v)");
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.output, "1\n2\n3\n[100, 2, 3]\n");
+        let steps: Vec<_> = result.execution_trace.iter().filter(|s| s.action == "for_iter").collect();
+        assert_eq!(steps[0].description, "Repetição for: x = 1");
+        assert!(result.execution_trace.iter().any(|s| s.action == "index_assignment"
+            && s.description == "Atribuir 'v[0]' = 100"));
+    }
+
+    #[test]
+    fn test_vector_runtime_errors() {
+        assert!(error_of("var v = [1, 2, 3]\nprint(v[3])").contains("Índice 3 fora dos limites: o vetor tem 3 elemento(s), com índices de 0 a 2"));
+        assert!(error_of("var v = [1]\nprint(v[-1])").contains("Índice -1 fora dos limites"));
+        assert!(error_of("var v = []\nv[0] = 1").contains("o vetor está vazio"));
+        assert!(error_of("var v = [1]\nprint(v[0.0])").contains("deve ser um inteiro, mas é do tipo decimal"));
+        assert!(error_of("var n = 5\nprint(n[0])").contains("valor do tipo inteiro"));
+        assert!(error_of("var v = [1]\nv[0][0] = 2").contains("valor do tipo inteiro"));
+        assert!(error_of("print(len(5))").contains("len espera um vetor ou um texto"));
+        assert!(error_of("print([1] * -1)").contains("repetir um vetor -1 vezes"));
+        assert!(error_of("print([1] + 2)").contains("aos tipos vetor e inteiro"));
+        assert!(error_of("print([1] < [2])").contains("aos tipos vetor e vetor"));
+        assert!(error_of("print([1, \"a\"] == [1, 2])").contains("aos tipos texto e inteiro"));
+        assert!(error_of("print([0] * 1001)").contains("limite de 1000"));
+        assert!(error_of("var m = [[0] * 40] * 40").contains("limite de 1000"));
+        assert!(error_of("var v = [0] * 1000\nv = v + [1]").contains("limite de 1000"));
+        assert!(error_of("var v = [] \nfor i in 20 { v = [v] }").contains("16 níveis"));
+    }
+
+    #[test]
+    fn test_index_error_points_to_the_index() {
+        let result = run("var v = [1]\nprint(v[5])");
+        let span = result.errors[0].span().unwrap();
+        assert_eq!((span.line, span.column), (2, 9));
+    }
+
+    #[test]
+    fn test_declared_len_takes_precedence() {
+        let result = run("fn len(v) { return 42 }\nprint(len([1]))");
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        assert_eq!(result.output, "42\n");
     }
 
     #[test]

@@ -46,6 +46,10 @@ sealed class Value with _$Value {
   const factory Value.bool(bool field0) = Value_Bool;
   const factory Value.null_() = Value_Null;
 
+  /// A vector. A matrix is a vector whose elements are vectors.
+  /// Vectors are values: assigning or passing one copies it.
+  const factory Value.array(List<Value> field0) = Value_Array;
+
   /// A function value storing parameter names and body statement indices.
   const factory Value.function({
     required String name,

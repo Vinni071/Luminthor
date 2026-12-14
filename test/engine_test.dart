@@ -80,13 +80,38 @@ void main() async {
         hasLength(2));
   });
 
+  test('Vectors and matrices cross the FFI boundary', () async {
+    final result = await processSource(
+      source:
+          'var m = [[1, 2], [3, 4]]\nm[1][0] = 9\nvar v = ["a"] + [m[0][1]]\n'
+          'print(m)\nprint(len(v))',
+    );
+    expect(result.success, isTrue, reason: '${result.errors}');
+    expect(result.output, '[[1, 2], [9, 4]]\n2\n');
+    expect(
+      result.memoryState['m'],
+      const Value.array([
+        Value.array([Value.int(1), Value.int(2)]),
+        Value.array([Value.int(9), Value.int(4)]),
+      ]),
+    );
+    expect(result.memoryState['v'],
+        const Value.array([Value.string('a'), Value.int(2)]));
+
+    final error = await processSource(source: 'var v = [1]\nprint(v[3])');
+    final runtime = error.errors.whereType<CompileError_RuntimeError>().single;
+    expect(runtime.message, contains('fora dos limites'));
+    expect(runtime.span?.line, 2);
+  });
+
   test('Home templates execute or produce their intended diagnostics',
       () async {
     for (var index = 0; index < EditorTemplates.templates.length; index++) {
       final template = EditorTemplates.templates[index];
       final result = await processSource(source: template.code);
-      expect(result.success, index < 4, reason: template.title);
-      if (index < 4) {
+      // The templates after "Vetores e matrizes" demonstrate diagnostics.
+      expect(result.success, index < 5, reason: template.title);
+      if (index < 5) {
         expect(result.errors, isEmpty, reason: template.title);
         expect(result.output.trim(), isNotEmpty, reason: template.title);
       } else {

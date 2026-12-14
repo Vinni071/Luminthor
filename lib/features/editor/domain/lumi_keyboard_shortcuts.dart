@@ -32,6 +32,12 @@ const lumiKeyboardShortcuts = [
     suffix: '}',
   ),
   LumiKeyboardShortcut(
+    label: '[]',
+    tooltip: 'Inserir colchetes (vetor ou índice) ou envolver a seleção',
+    text: '[',
+    suffix: ']',
+  ),
+  LumiKeyboardShortcut(
     label: '""',
     tooltip: 'Inserir aspas ou envolver a seleção',
     text: '"',
@@ -58,6 +64,12 @@ const lumiKeyboardShortcuts = [
     label: 'read',
     tooltip: 'Ler uma entrada do teclado',
     text: 'read(',
+    suffix: ')',
+  ),
+  LumiKeyboardShortcut(
+    label: 'len',
+    tooltip: 'Tamanho de um vetor ou texto',
+    text: 'len(',
     suffix: ')',
   ),
   LumiKeyboardShortcut(label: 'if', tooltip: 'Condição', text: 'if '),

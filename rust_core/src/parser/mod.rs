@@ -11,7 +11,7 @@
 //!             | fn_decl | return_stmt | print_stmt | break_stmt
 //!             | continue_stmt | block | expr_stmt
 //! var_decl    → ("var" | "const") IDENT "=" expression
-//! assignment  → IDENT ("=" | "+=" | "-=" | "*=" | "/=") expression
+//! assignment  → IDENT ("[" expression "]")* ("=" | "+=" | "-=" | "*=" | "/=") expression
 //! if_stmt     → "if" expression "{" statement* "}" ("else" "{" statement* "}")?
 //! while_stmt  → "while" expression "{" statement* "}"
 //! for_stmt    → "for" IDENT "in" expression "{" statement* "}"
@@ -29,9 +29,10 @@
 //! addition    → multiply (("+" | "-") multiply)*
 //! multiply    → unary (("*" | "/" | "%") unary)*
 //! unary       → ("-" | "not") unary | call
-//! call        → primary ("(" arguments? ")")*
+//! call        → primary ("(" arguments? ")" | "[" expression "]")*
 //! primary     → INT | FLOAT | STRING | "true" | "false" | "null"
-//!             | IDENT | read_expr | "(" expression ")"
+//!             | IDENT | read_expr | array | "(" expression ")"
+//! array       → "[" (expression ("," expression)* ","?)? "]"
 //! read_expr   → "read" "(" expression? ")"
 //! ```
 
@@ -317,8 +318,8 @@ impl Parser {
     fn parse_assignment_or_expr(&mut self) -> Result<Stmt, CompileError> {
         let expr = self.parse_expression()?;
 
-        // Check if this is an assignment
-        if let ExprKind::Identifier(ref name) = expr.kind {
+        // Check if this is an assignment to a variable or to an element
+        if let Some((name, indices)) = Self::assignment_target(&expr) {
             if self.check_assign_op() {
                 let op_token = self.advance().unwrap();
                 let value_expr = self.parse_expression()?;
@@ -360,14 +361,22 @@ impl Parser {
                     _ => value_expr,
                 };
 
-                return Ok(Stmt {
-                    span: expr.span.clone(),
-                    kind: StmtKind::Assignment {
-                        target: name.clone(),
-                        value: final_value,
-                    },
-                });
+                let kind = if indices.is_empty() {
+                    StmtKind::Assignment { target: name, value: final_value }
+                } else {
+                    StmtKind::IndexAssignment { target: name, indices, value: final_value }
+                };
+                return Ok(Stmt { span: expr.span.clone(), kind });
             }
+        }
+
+        if self.check_assign_op() {
+            let op = self.peek().unwrap();
+            return Err(CompileError::parser(
+                format!("Não é possível atribuir um valor com '{}' a esta expressão", op.lexeme),
+                Some(Span::new(op.start, op.end, op.line, op.column)),
+                vec!["variável".into(), "elemento de vetor, como v[0]".into()],
+            ));
         }
 
         // Optional semicolons
@@ -379,6 +388,20 @@ impl Parser {
             span: expr.span.clone(),
             kind: StmtKind::ExprStmt { expr },
         })
+    }
+
+    /// The variable and indices an assignment changes: `x` → (x, []),
+    /// `m[i][j]` → (m, [i, j]). Other expressions cannot be assigned to.
+    fn assignment_target(expr: &Expr) -> Option<(String, Vec<Expr>)> {
+        match &expr.kind {
+            ExprKind::Identifier(name) => Some((name.clone(), Vec::new())),
+            ExprKind::Index { target, index } => {
+                let (name, mut indices) = Self::assignment_target(target)?;
+                indices.push((**index).clone());
+                Some((name, indices))
+            }
+            _ => None,
+        }
     }
 
     // ── Expression Parsing (Pratt-style precedence climbing) ──
@@ -592,8 +615,24 @@ impl Parser {
     fn parse_call(&mut self) -> Result<Expr, CompileError> {
         let mut expr = self.parse_primary()?;
 
-        // Handle function calls: ident(args...)
-        while self.check_type("Delimiter(()") {
+        // Handle function calls `ident(args...)` and element access `expr[i]`
+        loop {
+            if self.check_type("Delimiter([)") {
+                self.advance(); // consume '['
+                let index = self.parse_expression()?;
+                let end_token = self.expect_type("Delimiter(])", "']'")?;
+                expr = Expr {
+                    span: Span::new(expr.span.start, end_token.end, expr.span.line, expr.span.column),
+                    kind: ExprKind::Index {
+                        target: Box::new(expr),
+                        index: Box::new(index),
+                    },
+                };
+                continue;
+            }
+            if !self.check_type("Delimiter(()") {
+                break;
+            }
             if let ExprKind::Identifier(ref name) = expr.kind {
                 let callee = name.clone();
                 self.advance(); // consume '('
@@ -690,6 +729,22 @@ impl Parser {
                 span: Span::new(token.start, token.end, token.line, token.column),
                 kind: ExprKind::Identifier(token.lexeme.clone()),
             }),
+            "Delimiter([)" => {
+                let mut elements = Vec::new();
+                while !self.check_type("Delimiter(])") {
+                    elements.push(self.parse_expression()?);
+                    if self.check_type("Delimiter(,)") {
+                        self.advance(); // a trailing comma is allowed
+                    } else {
+                        break;
+                    }
+                }
+                self.expect_type("Delimiter(])", "']'")?;
+                Ok(Expr {
+                    span: Span::new(token.start, self.prev_end(), token.line, token.column),
+                    kind: ExprKind::ArrayLiteral(elements),
+                })
+            }
             "Keyword(read)" => {
                 self.expect_type("Delimiter(()", "'('")?;
                 let prompt = if self.check_type("Delimiter())") {
@@ -724,6 +779,7 @@ impl Parser {
                     "texto".into(),
                     "identificador".into(),
                     "'('".into(),
+                    "'['".into(),
                 ],
             )),
         }
@@ -1083,6 +1139,65 @@ print(sum)
     fn test_read_requires_parentheses() {
         assert!(parse_source("var x = read").is_err());
         assert!(parse_source("var x = read(1, 2)").is_err());
+    }
+
+    #[test]
+    fn test_array_literals() {
+        let program = parse_source("var v = [1, 2 + 3, \"a\"]\nvar e = []\nvar m = [[1, 2], [3, 4],]").unwrap();
+        let init = |i: usize| match &program.statements[i].kind {
+            StmtKind::VarDecl { initializer: Some(expr), .. } => expr.kind.clone(),
+            _ => panic!("Expected VarDecl"),
+        };
+        assert!(matches!(init(0), ExprKind::ArrayLiteral(ref e) if e.len() == 3));
+        assert_eq!(init(1), ExprKind::ArrayLiteral(vec![]));
+        match init(2) {
+            ExprKind::ArrayLiteral(rows) => {
+                assert_eq!(rows.len(), 2);
+                assert!(rows.iter().all(|r| matches!(&r.kind, ExprKind::ArrayLiteral(c) if c.len() == 2)));
+            }
+            other => panic!("Expected matrix, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_index_chain() {
+        let program = parse_source("print(m[1][f(2)])").unwrap();
+        match &program.statements[0].kind {
+            StmtKind::Print { value } => match &value.kind {
+                ExprKind::Index { target, index } => {
+                    assert!(matches!(index.kind, ExprKind::Call { .. }));
+                    assert!(matches!(target.kind, ExprKind::Index { .. }));
+                    assert_eq!((value.span.start, value.span.end), (6, 16));
+                }
+                other => panic!("Expected Index, got {other:?}"),
+            },
+            _ => panic!("Expected Print"),
+        }
+    }
+
+    #[test]
+    fn test_index_assignment() {
+        let program = parse_source("m[i][j] += 1\nv[0] = 5").unwrap();
+        match &program.statements[0].kind {
+            StmtKind::IndexAssignment { target, indices, value } => {
+                assert_eq!(target, "m");
+                assert_eq!(indices.len(), 2);
+                assert!(matches!(&value.kind, ExprKind::BinaryOp { op: BinaryOperator::Add, left, .. }
+                    if matches!(left.kind, ExprKind::Index { .. })));
+            }
+            other => panic!("Expected IndexAssignment, got {other:?}"),
+        }
+        assert!(matches!(&program.statements[1].kind, StmtKind::IndexAssignment { indices, .. } if indices.len() == 1));
+    }
+
+    #[test]
+    fn test_invalid_assignment_targets() {
+        for source in ["f(1) = 2", "[1, 2][0] = 3", "(x) = 1", "x + 1 = 2"] {
+            let errors = parse_source(source).unwrap_err();
+            assert!(errors[0].to_string().contains("Não é possível atribuir"), "{source}: {errors:?}");
+        }
+        assert!(parse_source("var v = [1, 2").is_err());
+        assert!(parse_source("print(v[])").is_err());
     }
 
     #[test]

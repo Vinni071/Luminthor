@@ -20,10 +20,11 @@ Ao invés de ser apenas um editor com saída de texto, o Luminthor permite aos e
 - 🌳 **Árvore AST Dinâmica**: Visualizador gráfico interativo da Árvore de Sintaxe Abstrata gerada pelo *Parser*. É possível colapsar e expandir nós.
 - 🐞 **Depurador Didático Passo a Passo**:
   - Linha do tempo interativa para retroceder ou avançar a execução do programa no tempo.
-  - **Memory Inspector**: Veja os valores e os tipos em tempo de execução (`inteiro`, `decimal`, `texto`, `booleano`, `nulo`, `função`), com as variáveis separadas por escopo e preservação de nomes sombreados.
+  - **Memory Inspector**: Veja os valores e os tipos em tempo de execução (`inteiro`, `decimal`, `texto`, `booleano`, `nulo`, `vetor`, `matriz`, `função`), com as variáveis separadas por escopo e preservação de nomes sombreados.
   - **Call Stack & Scopes**: Acompanhe o empilhamento das chamadas de funções e as profundidades de escopo isoladas do programa.
   - **Saída acumulada**: O console acompanha o passo selecionado, incluindo as impressões anteriores; retroceder remove da visualização as saídas posteriores.
 - ⌨️ **Entrada de dados**: `read()` e `read("mensagem")` leem uma linha digitada no console. O programa pausa no `read`, o console mostra um campo de digitação e a execução continua com o valor convertido para `inteiro`, `decimal` ou `texto`.
+- 🧮 **Vetores e matrizes**: `[1, 2, 3]`, `m[i][j]`, `len(v)`, junção com `+`, repetição com `*` e `for x in v`. Vetores são copiados ao atribuir ou passar para funções, e o depurador mostra matrizes linha a linha.
 - 📟 **Painel de Diagnósticos**: Console de saída padrão (`stdout`) e aba de diagnósticos ricos, exibindo a linha e coluna do erro com indicadores gráficos (`^`), sugestões semânticas inteligentes (*did you mean?*) e pilhas de erro detalhadas.
 
 ---

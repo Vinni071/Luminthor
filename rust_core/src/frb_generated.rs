@@ -451,6 +451,20 @@ impl SseDecode for Vec<crate::lexer::TokenInfo> {
     }
 }
 
+impl SseDecode for Vec<crate::interpreter::environment::Value> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::interpreter::environment::Value>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -599,6 +613,11 @@ impl SseDecode for crate::interpreter::environment::Value {
                 return crate::interpreter::environment::Value::Null;
             }
             5 => {
+                let mut var_field0 =
+                    <Vec<crate::interpreter::environment::Value>>::sse_decode(deserializer);
+                return crate::interpreter::environment::Value::Array(var_field0);
+            }
+            6 => {
                 let mut var_name = <String>::sse_decode(deserializer);
                 let mut var_params = <Vec<String>>::sse_decode(deserializer);
                 let mut var_bodyIndex = <usize>::sse_decode(deserializer);
@@ -858,12 +877,15 @@ impl flutter_rust_bridge::IntoDart for crate::interpreter::environment::Value {
                 [3.into_dart(), field0.into_into_dart().into_dart()].into_dart()
             }
             crate::interpreter::environment::Value::Null => [4.into_dart()].into_dart(),
+            crate::interpreter::environment::Value::Array(field0) => {
+                [5.into_dart(), field0.into_into_dart().into_dart()].into_dart()
+            }
             crate::interpreter::environment::Value::Function {
                 name,
                 params,
                 body_index,
             } => [
-                5.into_dart(),
+                6.into_dart(),
                 name.into_into_dart().into_dart(),
                 params.into_into_dart().into_dart(),
                 body_index.into_into_dart().into_dart(),
@@ -1099,6 +1121,16 @@ impl SseEncode for Vec<crate::lexer::TokenInfo> {
     }
 }
 
+impl SseEncode for Vec<crate::interpreter::environment::Value> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::interpreter::environment::Value>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1224,12 +1256,16 @@ impl SseEncode for crate::interpreter::environment::Value {
             crate::interpreter::environment::Value::Null => {
                 <i32>::sse_encode(4, serializer);
             }
+            crate::interpreter::environment::Value::Array(field0) => {
+                <i32>::sse_encode(5, serializer);
+                <Vec<crate::interpreter::environment::Value>>::sse_encode(field0, serializer);
+            }
             crate::interpreter::environment::Value::Function {
                 name,
                 params,
                 body_index,
             } => {
-                <i32>::sse_encode(5, serializer);
+                <i32>::sse_encode(6, serializer);
                 <String>::sse_encode(name, serializer);
                 <Vec<String>>::sse_encode(params, serializer);
                 <usize>::sse_encode(body_index, serializer);

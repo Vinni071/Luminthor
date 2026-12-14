@@ -396,6 +396,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<Value> dco_decode_list_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_value).toList();
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -522,8 +528,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           dco_decode_bool(raw[1]),
         );
       case 4:
-        return Value_Null();
+        return const Value_Null();
       case 5:
+        return Value_Array(
+          dco_decode_list_value(raw[1]),
+        );
+      case 6:
         return Value_Function(
           name: dco_decode_String(raw[1]),
           params: dco_decode_list_String(raw[2]),
@@ -537,14 +547,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   int sse_decode_CastedPrimitive_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_i_64(deserializer);
+    final inner = sse_decode_i_64(deserializer);
     return inner.toInt();
   }
 
   @protected
   int sse_decode_CastedPrimitive_usize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_usize(deserializer);
+    final inner = sse_decode_usize(deserializer);
     return inner.toInt();
   }
 
@@ -552,26 +562,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Map<String, Value> sse_decode_Map_String_value_None(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_record_string_value(deserializer);
+    final inner = sse_decode_list_record_string_value(deserializer);
     return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_prim_u_8_strict(deserializer);
+    final inner = sse_decode_list_prim_u_8_strict(deserializer);
     return utf8.decoder.convert(inner);
   }
 
   @protected
   AstNodeView sse_decode_ast_node_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_id = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_label = sse_decode_String(deserializer);
-    var var_nodeType = sse_decode_String(deserializer);
-    var var_value = sse_decode_opt_String(deserializer);
-    var var_children = sse_decode_list_ast_node_view(deserializer);
-    var var_span = sse_decode_span(deserializer);
+    final var_id = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_label = sse_decode_String(deserializer);
+    final var_nodeType = sse_decode_String(deserializer);
+    final var_value = sse_decode_opt_String(deserializer);
+    final var_children = sse_decode_list_ast_node_view(deserializer);
+    final var_span = sse_decode_span(deserializer);
     return AstNodeView(
         id: var_id,
         label: var_label,
@@ -604,28 +614,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CompileError sse_decode_compile_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var tag_ = sse_decode_i_32(deserializer);
+    final tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        var var_message = sse_decode_String(deserializer);
-        var var_span = sse_decode_opt_box_autoadd_span(deserializer);
+        final var_message = sse_decode_String(deserializer);
+        final var_span = sse_decode_opt_box_autoadd_span(deserializer);
         return CompileError_LexerError(message: var_message, span: var_span);
       case 1:
-        var var_message = sse_decode_String(deserializer);
-        var var_span = sse_decode_opt_box_autoadd_span(deserializer);
-        var var_expected = sse_decode_list_String(deserializer);
+        final var_message = sse_decode_String(deserializer);
+        final var_span = sse_decode_opt_box_autoadd_span(deserializer);
+        final var_expected = sse_decode_list_String(deserializer);
         return CompileError_ParserError(
             message: var_message, span: var_span, expected: var_expected);
       case 2:
-        var var_message = sse_decode_String(deserializer);
-        var var_span = sse_decode_opt_box_autoadd_span(deserializer);
-        var var_suggestion = sse_decode_opt_String(deserializer);
+        final var_message = sse_decode_String(deserializer);
+        final var_span = sse_decode_opt_box_autoadd_span(deserializer);
+        final var_suggestion = sse_decode_opt_String(deserializer);
         return CompileError_SemanticError(
             message: var_message, span: var_span, suggestion: var_suggestion);
       case 3:
-        var var_message = sse_decode_String(deserializer);
-        var var_span = sse_decode_opt_box_autoadd_span(deserializer);
-        var var_callStack = sse_decode_list_String(deserializer);
+        final var_message = sse_decode_String(deserializer);
+        final var_span = sse_decode_opt_box_autoadd_span(deserializer);
+        final var_callStack = sse_decode_list_String(deserializer);
         return CompileError_RuntimeError(
             message: var_message, span: var_span, callStack: var_callStack);
       default:
@@ -636,15 +646,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   CompileResult sse_decode_compile_result(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tokens = sse_decode_list_token_info(deserializer);
-    var var_ast = sse_decode_opt_box_autoadd_ast_node_view(deserializer);
-    var var_output = sse_decode_String(deserializer);
-    var var_errors = sse_decode_list_compile_error(deserializer);
-    var var_memoryState = sse_decode_Map_String_value_None(deserializer);
-    var var_executionTrace = sse_decode_list_execution_step(deserializer);
-    var var_warnings = sse_decode_list_String(deserializer);
-    var var_success = sse_decode_bool(deserializer);
-    var var_awaitingInput = sse_decode_bool(deserializer);
+    final var_tokens = sse_decode_list_token_info(deserializer);
+    final var_ast = sse_decode_opt_box_autoadd_ast_node_view(deserializer);
+    final var_output = sse_decode_String(deserializer);
+    final var_errors = sse_decode_list_compile_error(deserializer);
+    final var_memoryState = sse_decode_Map_String_value_None(deserializer);
+    final var_executionTrace = sse_decode_list_execution_step(deserializer);
+    final var_warnings = sse_decode_list_String(deserializer);
+    final var_success = sse_decode_bool(deserializer);
+    final var_awaitingInput = sse_decode_bool(deserializer);
     return CompileResult(
         tokens: var_tokens,
         ast: var_ast,
@@ -660,15 +670,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   ExecutionStep sse_decode_execution_step(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_line = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_column = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_action = sse_decode_String(deserializer);
-    var var_description = sse_decode_String(deserializer);
-    var var_variables = sse_decode_Map_String_value_None(deserializer);
-    var var_scopes = sse_decode_list_scope_snapshot(deserializer);
-    var var_scopeDepth = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_callStack = sse_decode_list_String(deserializer);
-    var var_output = sse_decode_opt_String(deserializer);
+    final var_line = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_column = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_action = sse_decode_String(deserializer);
+    final var_description = sse_decode_String(deserializer);
+    final var_variables = sse_decode_Map_String_value_None(deserializer);
+    final var_scopes = sse_decode_list_scope_snapshot(deserializer);
+    final var_scopeDepth = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_callStack = sse_decode_list_String(deserializer);
+    final var_output = sse_decode_opt_String(deserializer);
     return ExecutionStep(
         line: var_line,
         column: var_column,
@@ -697,8 +707,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> sse_decode_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <String>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
     }
@@ -710,8 +720,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <AstNodeView>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <AstNodeView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_ast_node_view(deserializer));
     }
@@ -723,8 +733,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <CompileError>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <CompileError>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_compile_error(deserializer));
     }
@@ -736,8 +746,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ExecutionStep>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <ExecutionStep>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_execution_step(deserializer));
     }
@@ -747,7 +757,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var len_ = sse_decode_i_32(deserializer);
+    final len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
   }
 
@@ -756,8 +766,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <(String, Value)>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <(String, Value)>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_record_string_value(deserializer));
     }
@@ -769,8 +779,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <ScopeSnapshot>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <ScopeSnapshot>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_scope_snapshot(deserializer));
     }
@@ -781,10 +791,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<TokenInfo> sse_decode_list_token_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <TokenInfo>[];
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <TokenInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_token_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<Value> sse_decode_list_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    final len_ = sse_decode_i_32(deserializer);
+    final ans_ = <Value>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_value(deserializer));
     }
     return ans_;
   }
@@ -827,25 +849,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   (List<TokenInfo>, List<String>) sse_decode_record_list_token_info_list_string(
       SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_field0 = sse_decode_list_token_info(deserializer);
-    var var_field1 = sse_decode_list_String(deserializer);
+    final var_field0 = sse_decode_list_token_info(deserializer);
+    final var_field1 = sse_decode_list_String(deserializer);
     return (var_field0, var_field1);
   }
 
   @protected
   (String, Value) sse_decode_record_string_value(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_field0 = sse_decode_String(deserializer);
-    var var_field1 = sse_decode_value(deserializer);
+    final var_field0 = sse_decode_String(deserializer);
+    final var_field1 = sse_decode_value(deserializer);
     return (var_field0, var_field1);
   }
 
   @protected
   ScopeSnapshot sse_decode_scope_snapshot(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_depth = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_isFunctionScope = sse_decode_bool(deserializer);
-    var var_variables = sse_decode_Map_String_value_None(deserializer);
+    final var_depth = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_isFunctionScope = sse_decode_bool(deserializer);
+    final var_variables = sse_decode_Map_String_value_None(deserializer);
     return ScopeSnapshot(
         depth: var_depth,
         isFunctionScope: var_isFunctionScope,
@@ -855,10 +877,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   Span sse_decode_span(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_start = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_end = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_line = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_column = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_start = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_end = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_line = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_column = sse_decode_CastedPrimitive_usize(deserializer);
     return Span(
         start: var_start, end: var_end, line: var_line, column: var_column);
   }
@@ -866,12 +888,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   TokenInfo sse_decode_token_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_tokenType = sse_decode_String(deserializer);
-    var var_lexeme = sse_decode_String(deserializer);
-    var var_line = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_column = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_start = sse_decode_CastedPrimitive_usize(deserializer);
-    var var_end = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_tokenType = sse_decode_String(deserializer);
+    final var_lexeme = sse_decode_String(deserializer);
+    final var_line = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_column = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_start = sse_decode_CastedPrimitive_usize(deserializer);
+    final var_end = sse_decode_CastedPrimitive_usize(deserializer);
     return TokenInfo(
         tokenType: var_tokenType,
         lexeme: var_lexeme,
@@ -902,26 +924,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Value sse_decode_value(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
-    var tag_ = sse_decode_i_32(deserializer);
+    final tag_ = sse_decode_i_32(deserializer);
     switch (tag_) {
       case 0:
-        var var_field0 = sse_decode_CastedPrimitive_i_64(deserializer);
+        final var_field0 = sse_decode_CastedPrimitive_i_64(deserializer);
         return Value_Int(var_field0);
       case 1:
-        var var_field0 = sse_decode_f_64(deserializer);
+        final var_field0 = sse_decode_f_64(deserializer);
         return Value_Float(var_field0);
       case 2:
-        var var_field0 = sse_decode_String(deserializer);
+        final var_field0 = sse_decode_String(deserializer);
         return Value_String(var_field0);
       case 3:
-        var var_field0 = sse_decode_bool(deserializer);
+        final var_field0 = sse_decode_bool(deserializer);
         return Value_Bool(var_field0);
       case 4:
-        return Value_Null();
+        return const Value_Null();
       case 5:
-        var var_name = sse_decode_String(deserializer);
-        var var_params = sse_decode_list_String(deserializer);
-        var var_bodyIndex = sse_decode_CastedPrimitive_usize(deserializer);
+        final var_field0 = sse_decode_list_value(deserializer);
+        return Value_Array(var_field0);
+      case 6:
+        final var_name = sse_decode_String(deserializer);
+        final var_params = sse_decode_list_String(deserializer);
+        final var_bodyIndex = sse_decode_CastedPrimitive_usize(deserializer);
         return Value_Function(
             name: var_name, params: var_params, bodyIndex: var_bodyIndex);
       default:
@@ -1147,6 +1172,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_value(List<Value> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_value(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1256,12 +1290,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         sse_encode_bool(field0, serializer);
       case Value_Null():
         sse_encode_i_32(4, serializer);
+      case Value_Array(field0: final field0):
+        sse_encode_i_32(5, serializer);
+        sse_encode_list_value(field0, serializer);
       case Value_Function(
           name: final name,
           params: final params,
           bodyIndex: final bodyIndex
         ):
-        sse_encode_i_32(5, serializer);
+        sse_encode_i_32(6, serializer);
         sse_encode_String(name, serializer);
         sse_encode_list_String(params, serializer);
         sse_encode_CastedPrimitive_usize(bodyIndex, serializer);

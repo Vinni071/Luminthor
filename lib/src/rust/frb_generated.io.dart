@@ -87,6 +87,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TokenInfo> dco_decode_list_token_info(dynamic raw);
 
   @protected
+  List<Value> dco_decode_list_value(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -191,6 +194,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TokenInfo> sse_decode_list_token_info(SseDeserializer deserializer);
+
+  @protected
+  List<Value> sse_decode_list_value(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -304,6 +310,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_token_info(
       List<TokenInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_value(List<Value> self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);

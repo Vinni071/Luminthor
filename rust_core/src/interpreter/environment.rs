@@ -15,6 +15,9 @@ pub enum Value {
     String(String),
     Bool(bool),
     Null,
+    /// A vector. A matrix is a vector whose elements are vectors.
+    /// Vectors are values: assigning or passing one copies it.
+    Array(Vec<Value>),
     /// A function value storing parameter names and body statement indices.
     Function {
         name: String,
@@ -34,6 +37,7 @@ impl Value {
             Value::String(_) => "texto",
             Value::Bool(_) => "booleano",
             Value::Null => "nulo",
+            Value::Array(_) => "vetor",
             Value::Function { .. } => "função",
         }
     }
@@ -46,9 +50,22 @@ impl Value {
             Value::String(v) => v.clone(),
             Value::Bool(v) => v.to_string(),
             Value::Null => "null".to_string(),
+            Value::Array(items) => {
+                let items: Vec<String> = items.iter().map(Value::display_in_vector).collect();
+                format!("[{}]", items.join(", "))
+            }
             Value::Function { name, params, .. } => {
                 format!("fn {}({})", name, params.join(", "))
             }
+        }
+    }
+
+    /// Inside a vector, texts keep their quotes so `["1", 1]` is not
+    /// shown as `[1, 1]`.
+    fn display_in_vector(&self) -> String {
+        match self {
+            Value::String(v) => format!("\"{}\"", v),
+            other => other.display(),
         }
     }
 
@@ -85,6 +102,7 @@ impl Value {
             Value::Int(v) => *v != 0,
             Value::Float(v) => *v != 0.0,
             Value::String(v) => !v.is_empty(),
+            Value::Array(items) => !items.is_empty(),
             Value::Function { .. } => true,
         }
     }

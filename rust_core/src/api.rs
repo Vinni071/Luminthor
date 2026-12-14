@@ -300,7 +300,7 @@ while i < 8 {
     fn expectations_suggestions_and_runtime_types_are_in_portuguese() {
         let result = process_source("print()");
         if let CompileError::ParserError { expected, .. } = &result.errors[0] {
-            assert_eq!(expected, &["número", "texto", "identificador", "'('"]);
+            assert_eq!(expected, &["número", "texto", "identificador", "'('", "'['"]);
         } else {
             panic!("Esperado um erro de sintaxe");
         }

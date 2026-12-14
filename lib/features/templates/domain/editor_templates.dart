@@ -106,6 +106,38 @@ print(escalado);
 ''',
     ),
     CodeTemplate(
+      title: 'Vetores e matrizes',
+      description:
+          'Guarde vários valores em um vetor e monte tabelas com matrizes.',
+      category: 'Fundamentos',
+      fileName: 'vetores-matrizes.lumi',
+      preview:
+          'var notas = [7.5, 9.0, 6.0];\nnotas[2] = 8.0;\nprint(len(notas));',
+      code:
+          r'''// Vetores guardam vários valores; matrizes são vetores de vetores.
+var notas = [7.5, 9.0, 6.0];
+notas[2] = 8.0;
+notas = notas + [10.0];
+
+var soma = 0.0;
+for nota in notas {
+  soma += nota;
+}
+print("Notas: " + notas);
+print("Média: " + soma / len(notas));
+
+// Uma matriz 3 x 3 que começa com zeros.
+var tabela = [[0] * 3] * 3;
+for i in 3 {
+  for j in 3 {
+    tabela[i][j] = (i + 1) * (j + 1);
+  }
+}
+print(tabela);
+print("Centro: " + tabela[1][1]);
+''',
+    ),
+    CodeTemplate(
       title: 'Aprendendo com erros',
       description:
           'Descubra como o analisador sugere correções para seu código.',

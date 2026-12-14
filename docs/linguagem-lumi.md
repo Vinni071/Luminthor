@@ -14,12 +14,13 @@ Este documento descreve a linguagem como ela está implementada em [rust_core/](
 6. [Saída com `print` e entrada com `read`](#6-saída-com-print-e-entrada-com-read)
 7. [Condicionais](#7-condicionais)
 8. [Repetições](#8-repetições)
-9. [Funções](#9-funções)
-10. [Blocos e escopo](#10-blocos-e-escopo)
-11. [Erros](#11-erros)
-12. [Limites e particularidades](#12-limites-e-particularidades)
-13. [Gramática](#13-gramática)
-14. [Exemplos completos](#14-exemplos-completos)
+9. [Vetores e matrizes](#9-vetores-e-matrizes)
+10. [Funções](#10-funções)
+11. [Blocos e escopo](#11-blocos-e-escopo)
+12. [Erros](#12-erros)
+13. [Limites e particularidades](#13-limites-e-particularidades)
+14. [Gramática](#14-gramática)
+15. [Exemplos completos](#15-exemplos-completos)
 
 ---
 
@@ -96,6 +97,9 @@ true  false  null   and     or     not
 | Texto    | `texto`                    | `"abc"`   |
 | Booleano | `booleano`                 | `true`    |
 | Nulo     | `nulo`                     | `null`    |
+| Vetor    | `vetor`                    | `[1, 2]`  |
+
+Matrizes são vetores cujos elementos são vetores (veja [Vetores e matrizes](#9-vetores-e-matrizes)).
 
 A tipagem é dinâmica: o tipo pertence ao valor, não à variável. Uma variável pode receber um inteiro e depois um texto.
 
@@ -107,6 +111,7 @@ Condições (`if`, `while`, `and`, `or`, `not`) aceitam qualquer valor. São con
 - `null`
 - `0` e `0.0`
 - `""` (texto vazio)
+- `[]` (vetor vazio)
 
 Todo o resto é verdadeiro.
 
@@ -120,6 +125,8 @@ Todo o resto é verdadeiro.
 | `"oi"`           | `oi` (sem aspas) |
 | `true`           | `true`         |
 | `null`           | `null`         |
+| `[1, "a", 2.0]`  | `[1, "a", 2]` (textos entre aspas dentro do vetor) |
+| `[[1, 2], [3, 4]]` | `[[1, 2], [3, 4]]` |
 
 ---
 
@@ -292,7 +299,7 @@ if nota >= 9 {
 
 - A condição não precisa de parênteses, mas eles são permitidos: `if (nota >= 6) { ... }`.
 - As chaves são obrigatórias, mesmo para uma única instrução.
-- Cada bloco cria um novo escopo (veja [Blocos e escopo](#10-blocos-e-escopo)).
+- Cada bloco cria um novo escopo (veja [Blocos e escopo](#11-blocos-e-escopo)).
 
 ---
 
@@ -313,7 +320,7 @@ while i < 3 {
 
 ### `for ... in`
 
-Repete um número fixo de vezes. A expressão depois de `in` deve ser um **inteiro** `N`; a variável assume os valores `0, 1, ..., N-1`.
+Repete um número fixo de vezes ou percorre um vetor. A expressão depois de `in` deve ser um **inteiro** `N`, e a variável assume os valores `0, 1, ..., N-1`, ou um **vetor**, e a variável assume cada elemento, em ordem (veja [Percorrendo vetores](#percorrendo-vetores)).
 
 ```lumi
 for i in 5 {
@@ -325,7 +332,7 @@ for i in 5 {
 - Se `N` for `0` ou negativo, o corpo não executa.
 - A variável do `for` é somente leitura: `i = 10` dentro do laço é erro semântico.
 - A variável só existe dentro do laço.
-- Não há listas nem intervalos `a..b`. Para começar de outro valor, calcule a partir de `i` (por exemplo, `var n = i + 1`) ou use `while`.
+- Não há intervalos `a..b`. Para começar de outro valor, calcule a partir de `i` (por exemplo, `var n = i + 1`) ou use `while`.
 
 ### `break` e `continue`
 
@@ -347,7 +354,130 @@ Usar `break` ou `continue` fora de uma repetição é erro semântico.
 
 ---
 
-## 9. Funções
+## 9. Vetores e matrizes
+
+Um **vetor** guarda vários valores em ordem. Uma **matriz** é um vetor de vetores: cada elemento é uma linha.
+
+```lumi
+var notas = [7.5, 9.0, 6.0]
+var vazio = []
+var misto = [1, "dois", true]      // os elementos podem ter tipos diferentes
+
+var tabela = [
+    [1, 2, 3],
+    [4, 5, 6],                     // vírgula depois do último elemento é permitida
+]
+```
+
+### Acessando e alterando elementos
+
+Os índices começam em **0**. Em uma matriz, o primeiro índice escolhe a linha e o segundo, a coluna.
+
+```lumi
+print(notas[0])        // 7.5
+notas[2] = 8.0         // troca o terceiro elemento
+notas[1] += 0.5        // +=, -=, *= e /= também funcionam
+
+print(tabela[1][2])    // 6 (linha 1, coluna 2)
+tabela[0][0] = 10
+```
+
+- O índice precisa ser um **inteiro** entre `0` e `len(v) - 1`. Fora disso é erro de execução:
+
+  ```text
+  Erro de execução: Índice 3 fora dos limites: o vetor tem 3 elemento(s), com índices de 0 a 2
+  ```
+
+- Não há índices negativos: `v[-1]` é erro.
+- Só é possível atribuir a um elemento de uma **variável** (`v[0] = 1`, `m[i][j] = 0`). Alterar um elemento de uma `const` ou da variável de um `for` é erro semântico.
+- Para acrescentar elementos, crie um vetor novo com `+`: `v = v + [10]`.
+
+### Tamanho com `len`
+
+`len(v)` devolve o número de elementos. Em uma matriz, `len(m)` é o número de linhas e `len(m[0])`, o de colunas da primeira linha. `len` também conta as letras de um texto: `len("ação")` é `4`.
+
+`len` é uma função nativa, não uma palavra reservada: um programa pode declarar sua própria função `len`, e ela passa a ser usada no lugar da nativa.
+
+### Operadores
+
+| Expressão               | Resultado                      |
+|-------------------------|--------------------------------|
+| `[1, 2] + [3]`          | `[1, 2, 3]` (junta os vetores) |
+| `[0] * 3` ou `3 * [0]`  | `[0, 0, 0]` (repete)           |
+| `[1, 2] == [1, 2.0]`    | `true` (compara elemento a elemento) |
+| `[1] != [1, 1]`         | `true`                         |
+| `"v = " + [1, 2]`       | `"v = [1, 2]"`                 |
+
+- `+` entre vetor e número, `<`, `>`, `<=` e `>=` entre vetores e repetir um vetor um número negativo de vezes são erros de execução.
+- Ao comparar com `==`, os elementos seguem as regras de igualdade da linguagem: `[1] == ["1"]` é erro, como `1 == "1"`.
+
+### Criando uma matriz
+
+Use a repetição para começar com valores iguais:
+
+```lumi
+var m = [[0] * 3] * 2      // 2 linhas e 3 colunas de zeros
+m[1][2] = 7
+print(m)                   // [[0, 0, 0], [0, 0, 7]]
+```
+
+As linhas são independentes: alterar `m[1]` não muda `m[0]` (veja a próxima seção).
+
+### Vetores são copiados
+
+Atribuir um vetor a outra variável, passá-lo para uma função ou retorná-lo **copia** o vetor. Alterar a cópia não altera o original:
+
+```lumi
+var a = [1, 2]
+var b = a
+b[0] = 9
+print(a)    // [1, 2]
+print(b)    // [9, 2]
+
+fn zera_primeiro(v) {
+    v[0] = 0
+    return v
+}
+
+var c = zera_primeiro(a)
+print(a)    // [1, 2]  (a função alterou a cópia)
+print(c)    // [0, 2]
+```
+
+Para que uma função altere um vetor, retorne o vetor alterado e atribua o resultado: `a = zera_primeiro(a)`.
+
+### Percorrendo vetores
+
+`for x in v` executa o corpo uma vez para cada elemento, em ordem. Em uma matriz, cada elemento é uma linha:
+
+```lumi
+var m = [[1, 2], [3, 4]]
+var soma = 0
+for linha in m {
+    for x in linha {
+        soma += x
+    }
+}
+print(soma)   // 10
+```
+
+Quando também é preciso o índice, use `for i in len(v)`:
+
+```lumi
+for i in len(notas) {
+    print("Nota " + (i + 1) + ": " + notas[i])
+}
+```
+
+O `for` percorre uma cópia do vetor feita no início do laço: alterar o vetor dentro do laço não muda os elementos visitados.
+
+### Limites
+
+Para o aplicativo continuar leve no celular, um vetor pode ter no máximo **1.000 elementos**, somando os de todos os níveis (em uma matriz 30 × 30, são 30 linhas + 900 elementos = 930), e no máximo **16 níveis** de vetores dentro de vetores. Passar disso é erro de execução.
+
+---
+
+## 10. Funções
 
 ```lumi
 fn soma(a, b) {
@@ -409,7 +539,7 @@ print(fatorial(5))  // 120
 
 ---
 
-## 10. Blocos e escopo
+## 11. Blocos e escopo
 
 Cada `{ ... }` (corpo de `if`, `else`, `while`, `for`, função ou bloco solto) cria um escopo novo.
 
@@ -435,7 +565,7 @@ print(x)           // 1
 
 ---
 
-## 11. Erros
+## 12. Erros
 
 O compilador passa o código por quatro etapas. Um erro em uma etapa impede as seguintes.
 
@@ -444,7 +574,7 @@ O compilador passa o código por quatro etapas. Um erro em uma etapa impede as s
 | Léxico     | Caractere ou literal inválido          | `var x = @`, `var é = 1`                    |
 | Sintaxe    | Estrutura do código incorreta          | falta `{` ou `)`, `var = 10`                |
 | Semântico  | Código bem escrito, mas sem sentido    | variável não declarada, atribuir a `const`, `break` fora de laço, número errado de argumentos, divisão por zero com divisor sempre 0 (`10 / 0`) |
-| Execução   | Problema só descoberto ao rodar        | divisão por zero com divisor variável, `1 == "1"`, `true + 1`, `for` sobre texto, limite de passos atingido |
+| Execução   | Problema só descoberto ao rodar        | divisão por zero com divisor variável, `1 == "1"`, `true + 1`, `for` sobre texto, índice fora dos limites do vetor, limite de passos atingido |
 
 Os erros informam linha e coluna. Erros semânticos de nome desconhecido sugerem nomes parecidos já declarados. Erros de execução mostram a pilha de chamadas.
 
@@ -462,7 +592,7 @@ Sugestão: Você quis dizer 'pontos'?
 
 ---
 
-## 12. Limites e particularidades
+## 13. Limites e particularidades
 
 ### Limite de passos
 
@@ -498,15 +628,16 @@ fn avisa(x) {
 
 ### O que a linguagem não tem
 
-- Listas, dicionários, objetos ou classes
-- Funções nativas além de `print` e `read` (por exemplo: tamanho de texto, conversão de tipos, raiz quadrada)
+- Dicionários, objetos ou classes
+- Funções nativas além de `print`, `read` e `len` (por exemplo: conversão de tipos, raiz quadrada)
+- Índices negativos e fatias de vetor (`v[1..3]`)
 - Funções anônimas ou funções como valores
 - Operadores `%=`, `++`, `--`, `**`
 - Laço `for` com intervalo personalizado (`a..b`) ou sobre texto
 
 ---
 
-## 13. Gramática
+## 14. Gramática
 
 EBNF simplificada, extraída de [rust_core/src/parser/mod.rs](../rust_core/src/parser/mod.rs). `;` pode aparecer entre quaisquer instruções e é ignorado.
 
@@ -518,7 +649,7 @@ instrucao   → declaracao | atribuicao | se | enquanto | para
             | bloco | expressao
 
 declaracao  → ("var" | "const") IDENT ("=" expressao)?
-atribuicao  → IDENT ("=" | "+=" | "-=" | "*=" | "/=") expressao
+atribuicao  → IDENT ("[" expressao "]")* ("=" | "+=" | "-=" | "*=" | "/=") expressao
 se          → "if" expressao bloco ("else" (se | bloco))?
 enquanto    → "while" expressao bloco
 para        → "for" IDENT "in" expressao bloco
@@ -535,9 +666,10 @@ comparacao  → soma (("<" | ">" | "<=" | ">=") soma)*
 soma        → produto (("+" | "-") produto)*
 produto     → unario (("*" | "/" | "%") unario)*
 unario      → ("-" | "not") unario | chamada
-chamada     → primario ("(" (expressao ("," expressao)*)? ")")*
+chamada     → primario ("(" (expressao ("," expressao)*)? ")" | "[" expressao "]")*
 primario    → INTEIRO | DECIMAL | TEXTO | "true" | "false" | "null"
-            | IDENT | leitura | "(" expressao ")"
+            | IDENT | leitura | vetor | "(" expressao ")"
+vetor       → "[" (expressao ("," expressao)* ","?)? "]"
 leitura     → "read" "(" expressao? ")"
 
 INTEIRO     → [0-9]+
@@ -548,7 +680,7 @@ IDENT       → [a-zA-Z_][a-zA-Z0-9_]*
 
 ---
 
-## 14. Exemplos completos
+## 15. Exemplos completos
 
 ### Média e situação
 
@@ -624,6 +756,35 @@ for i in 3 {
     soma += read("Nota " + (i + 1) + ": ")
 }
 print("Média: " + soma / 3)
+```
+
+### Maior valor de um vetor
+
+```lumi
+fn maior(v) {
+    var m = v[0]
+    for x in v {
+        if x > m {
+            m = x
+        }
+    }
+    return m
+}
+
+print(maior([3, 9, 4, 7]))   // 9
+```
+
+### Matriz transposta
+
+```lumi
+var a = [[1, 2, 3], [4, 5, 6]]
+var t = [[0] * len(a)] * len(a[0])
+for i in len(a) {
+    for j in len(a[0]) {
+        t[j][i] = a[i][j]
+    }
+}
+print(t)   // [[1, 4], [2, 5], [3, 6]]
 ```
 
 ### Máximo divisor comum (recursivo)
