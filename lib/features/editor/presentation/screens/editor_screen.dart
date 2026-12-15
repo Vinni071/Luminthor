@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,7 +11,8 @@ import 'package:luminthor/features/editor/domain/lumi_keyboard_shortcuts.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/ast_tab.dart';
 import 'package:luminthor/features/editor/presentation/widgets/debugger_tab.dart';
-import 'package:luminthor/features/editor/presentation/widgets/editor_app_bar.dart';
+import 'package:luminthor/features/editor/presentation/widgets/editor_chrome.dart';
+import 'package:luminthor/features/editor/presentation/widgets/editor_dock.dart';
 import 'package:luminthor/features/editor/presentation/widgets/editor_sheets.dart';
 import 'package:luminthor/features/editor/presentation/widgets/editor_tab.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_controller.dart';
@@ -30,6 +33,9 @@ class EditorScreen extends ConsumerStatefulWidget {
 
 class _EditorScreenState extends ConsumerState<EditorScreen>
     with SingleTickerProviderStateMixin {
+  /// From the edges of the screen to the window.
+  static const _margin = 8.0;
+
   late final TabController _tabController;
   late final LumiCodeController _codeController;
   late final FocusNode _codeFocusNode;
@@ -200,72 +206,119 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
             'Editor.lumi';
     final saveFailed = ref.watch(workspaceSaveFailedProvider);
     final fontSize = ref.watch(settingsProvider.select((s) => s.fontSize));
+
+    final panel = EditorPanel.values[_tabController.index];
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final wantsKeyboardShortcuts = keyboardVisible &&
+    final wantsShortcuts = keyboardVisible &&
         _codeFocusNode.hasFocus &&
-        _tabController.index == EditorPanel.code.index &&
+        panel == EditorPanel.code &&
         !isDebugging;
+    // A phone on its side has no height for a bar at the bottom, but plenty of
+    // room for it between the round buttons.
+    final size = MediaQuery.sizeOf(context);
+    final dockOnTop = size.height < 440 && size.width >= 600;
+    final dock = EditorDock(
+      selectedIndex: panel.index,
+      onSelected: _tabController.animateTo,
+      isLoading: isLoading,
+      onExecute: _runCompilation,
+    );
 
     return Scaffold(
-      // Each panel keeps clear of the system bar at the bottom by itself.
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, constraints) {
-          // Scaffold has already removed the keyboard from these constraints.
-          final compact = constraints.maxHeight < 360;
-          final lineHeight =
-              MediaQuery.textScalerOf(context).scale(fontSize) * 22 / 14;
-          // Keep two code lines visible; shortcuts yield to the editor when
-          // the keyboard or a larger font leaves too little room.
-          final showKeyboardShortcuts = wantsKeyboardShortcuts &&
-              constraints.maxHeight >=
-                  LumiKeyboardToolbar.heightFor(compact: compact) +
-                      lineHeight * 2 +
-                      20;
-          return Column(children: [
-            if (!(compact && keyboardVisible)) ...[
-              EditorAppBar(
-                fileName: fileName,
-                saveFailed: saveFailed,
-                backTooltip:
-                    widget.fromLearning ? 'Voltar à aula' : 'Voltar à Home',
-                isLoading: isLoading,
-                onBack: _goBack,
-                onExecute: _runCompilation,
-                onSearch: _showSearchSheet,
-                onTemplates: _showTemplateSheet,
-                onExport: _exportFile,
-                onSettings: () => context.push(AppRoutes.settings),
+      // The window goes on under the dock, whose height the scaffold reports to
+      // the body as bottom padding.
+      extendBody: true,
+      bottomNavigationBar:
+          dockOnTop || keyboardVisible ? null : _FloatingDock(child: dock),
+      body: LayoutBuilder(builder: (context, constraints) {
+        // Scaffold has already removed the keyboard from these constraints.
+        final compact = constraints.maxHeight < 360;
+        final safe = MediaQuery.paddingOf(context);
+        final margin = compact ? 4.0 : _margin;
+        final lineHeight =
+            MediaQuery.textScalerOf(context).scale(fontSize) * 22 / 14;
+        // Keep two code lines visible; shortcuts yield to the editor when the
+        // keyboard or a larger font leaves too little room.
+        final toolbarHeight = LumiKeyboardToolbar.heightFor(compact: compact);
+        final showShortcuts = wantsShortcuts &&
+            constraints.maxHeight >= toolbarHeight + lineHeight * 2 + 24;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(math.max(_margin, safe.left), safe.top,
+              math.max(_margin, safe.right), margin),
+          child: Column(children: [
+            if (compact && keyboardVisible)
+              SizedBox(height: margin)
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: EditorTopBar(
+                  fromLearning: widget.fromLearning,
+                  onBack: _goBack,
+                  onTemplates: _showTemplateSheet,
+                  onExport: _exportFile,
+                  onSearch: _showSearchSheet,
+                  onSettings: () => context.push(AppRoutes.settings),
+                  dock: dockOnTop ? dock : null,
+                ),
               ),
-              EditorTabs(controller: _tabController),
-            ],
             Expanded(
               // Hiding the bars around it must preserve the editor's state and
               // its active connection to the keyboard.
               key: const ValueKey('editor-workspace'),
-              child: TabBarView(
-                controller: _tabController,
-                children: [
-                  EditorTab(
-                    codeController: _codeController,
-                    focusNode: _codeFocusNode,
-                    keyboardVisible: keyboardVisible,
-                  ),
-                  const TokensTab(),
-                  const AstTab(),
-                  const DebuggerTab(),
-                ],
+              child: EditorWindow(
+                coveredBottom: math.max(0, safe.bottom - margin),
+                header: compact || dockOnTop
+                    ? null
+                    : EditorWindowHeader(
+                        fileName: panel.fileName ?? fileName,
+                        saved: panel == EditorPanel.code ? !saveFailed : null,
+                      ),
+                toolbarHeight: toolbarHeight,
+                toolbar: showShortcuts
+                    ? LumiKeyboardToolbar(
+                        compact: compact,
+                        onInsert: _insertShortcut,
+                        onDismiss: _codeFocusNode.unfocus,
+                        onExecute: isLoading ? null : _runCompilation,
+                      )
+                    : null,
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    EditorTab(
+                      codeController: _codeController,
+                      focusNode: _codeFocusNode,
+                      keyboardVisible: keyboardVisible,
+                    ),
+                    const TokensTab(),
+                    const AstTab(),
+                    const DebuggerTab(),
+                  ],
+                ),
               ),
             ),
-            if (showKeyboardShortcuts)
-              LumiKeyboardToolbar(
-                compact: compact,
-                onInsert: _insertShortcut,
-                onDismiss: _codeFocusNode.unfocus,
-              ),
-          ]);
-        }),
-      ),
+          ]),
+        );
+      }),
+    );
+  }
+}
+
+/// Keeps the dock clear of the system bar and lined up with the glass inside
+/// the window.
+class _FloatingDock extends StatelessWidget {
+  final Widget child;
+
+  const _FloatingDock({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    const margin = _EditorScreenState._margin + EditorWindow.gap;
+    final safe = MediaQuery.paddingOf(context);
+    return Padding(
+      padding: EdgeInsets.fromLTRB(math.max(margin, safe.left), 0,
+          math.max(margin, safe.right), math.max(margin, safe.bottom)),
+      child: Center(heightFactor: 1, child: child),
     );
   }
 }

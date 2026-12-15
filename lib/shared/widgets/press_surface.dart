@@ -14,9 +14,6 @@ class PressSurface extends StatefulWidget {
   final OutlinedBorder shape;
   final double depth;
 
-  /// Extra rings drawn around the surface, such as the current lesson's halo.
-  final List<BoxShadow> halo;
-
   /// Announces the surface as one of several options.
   final bool? selected;
 
@@ -29,7 +26,6 @@ class PressSurface extends StatefulWidget {
     this.shape = const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadius.md))),
     this.depth = AppPress.depth,
-    this.halo = const [],
     this.selected,
   });
 
@@ -62,7 +58,6 @@ class _PressSurfaceState extends State<PressSurface> {
             color: widget.color,
             shape: widget.shape,
             shadows: [
-              ...widget.halo,
               BoxShadow(color: widget.stepColor, offset: Offset(0, step)),
             ],
           ),

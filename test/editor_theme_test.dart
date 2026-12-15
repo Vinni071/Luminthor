@@ -10,6 +10,7 @@ import 'package:luminthor/features/editor/presentation/widgets/console_panel.dar
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_editor.dart';
 import 'package:luminthor/features/settings/presentation/viewmodels/settings_view_model.dart';
 import 'package:luminthor/features/workspace/presentation/viewmodels/workspace_view_model.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 import 'package:luminthor/src/rust/api.dart';
 import 'package:luminthor/src/rust/ast.dart';
 import 'package:luminthor/src/rust/errors.dart';
@@ -87,7 +88,7 @@ const result = CompileResult(
 );
 
 void main() {
-  testWidgets('Editor tabs stay above the content and the menu opens settings',
+  testWidgets('The dock floats over the window and switches its panels',
       (tester) async {
     await pumpApp(tester, size: const Size(390, 844));
     AppRouter.router.go('/editor');
@@ -95,21 +96,43 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     final tabs = tester.widget<TabBarView>(find.byType(TabBarView)).controller!;
-    final bar = find.byKey(const ValueKey('editor-tabs'));
-    final workspace = find.byKey(const ValueKey('editor-workspace'));
-    expect(tester.getBottomLeft(bar).dy,
-        lessThanOrEqualTo(tester.getTopLeft(workspace).dy));
+    final dock = tester.getRect(find.byKey(const ValueKey('editor-dock')));
+    final window =
+        tester.getRect(find.byKey(const ValueKey('editor-workspace')));
+    // The content goes on behind the glass, but the console stays clear of it.
+    expect(window.contains(dock.topLeft), isTrue);
+    expect(window.contains(dock.bottomRight), isTrue);
+    expect(tester.getRect(find.byType(ConsolePanel)).bottom,
+        lessThanOrEqualTo(dock.top));
+    expect(tester.getRect(find.byType(LumiCodeEditor)).top,
+        greaterThanOrEqualTo(tester.getRect(find.text('Salvo')).bottom));
 
     await tester.tap(find.text('Tokens'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(tabs.index, 1);
+    expect(find.text('tokens.json'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Mais opções'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Configurações'));
+    await tester.tap(find.byTooltip('Configurações'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-font-size')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('On its side the phone shows the dock between the round buttons',
+      (tester) async {
+    await pumpApp(tester, size: const Size(640, 320));
+    AppRouter.router.go('/editor');
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    final dock = tester.getRect(find.byKey(const ValueKey('editor-dock')));
+    expect(dock.left,
+        greaterThan(tester.getRect(find.byTooltip('Modelos')).right));
+    expect(dock.right,
+        lessThan(tester.getRect(find.byTooltip('Exportar arquivo')).left));
+    expect(tester.getRect(find.byKey(const ValueKey('editor-workspace'))).top,
+        greaterThanOrEqualTo(dock.bottom));
     expect(tester.takeException(), isNull);
   });
 
@@ -204,12 +227,9 @@ void main() {
     final output = tester.widget<SelectableText>(find.byType(SelectableText));
     expect(contrast(output.style!.color!, editorBackground(tester)),
         greaterThan(4.5));
-    final console = tester.widget<Container>(find
-        .descendant(
-            of: find.byType(ConsolePanel), matching: find.byType(Container))
-        .first);
-    expect((console.decoration as BoxDecoration).color!.computeLuminance(),
-        greaterThan(0.9));
+    final console = tester.widget<LiquidGlass>(find.descendant(
+        of: find.byType(ConsolePanel), matching: find.byType(LiquidGlass)));
+    expect(console.fill!.computeLuminance(), greaterThan(0.9));
 
     final tabs = tester.widget<TabBarView>(find.byType(TabBarView)).controller!;
     for (final entry in {1: 'print', 2: 'Programa'}.entries) {

@@ -3,17 +3,23 @@ import 'package:luminthor/app/theme/app_icons.dart';
 import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/lumi_keyboard_shortcuts.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 
-/// Symbols and keywords that are hard to reach on a phone keyboard.
+/// Glass bar with symbols and keywords that are hard to reach on a phone
+/// keyboard.
 class LumiKeyboardToolbar extends StatelessWidget {
   final ValueChanged<LumiKeyboardShortcut> onInsert;
   final VoidCallback onDismiss;
+
+  /// Runs the code, since the keyboard covers the dock. Null while it runs.
+  final VoidCallback? onExecute;
   final bool compact;
 
   const LumiKeyboardToolbar({
     super.key,
     required this.onInsert,
     required this.onDismiss,
+    required this.onExecute,
     this.compact = false,
   });
 
@@ -26,27 +32,31 @@ class LumiKeyboardToolbar extends StatelessWidget {
     // and selection stay active while using shortcuts.
     return TextFieldTapRegion(
       child: ExcludeFocus(
-        child: Container(
-          height: heightFor(compact: compact),
-          decoration: BoxDecoration(
-              color: t.surface2,
-              border: Border(top: BorderSide(color: t.line))),
-          child: Material(
-            type: MaterialType.transparency,
+        child: LiquidGlass(
+          child: SizedBox(
+            height: heightFor(compact: compact),
             child: Row(children: [
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(children: [
-                    for (final shortcut in lumiKeyboardShortcuts)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: _Key(
-                            shortcut: shortcut,
-                            onTap: () => onInsert(shortcut)),
-                      ),
-                  ]),
+                // The keys dissolve before the divider instead of being cut.
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: (bounds) => const LinearGradient(
+                    colors: [Colors.black, Colors.black, Colors.transparent],
+                    stops: [0, .92, 1],
+                  ).createShader(bounds),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(left: 12, right: 20),
+                    child: Row(children: [
+                      for (final shortcut in lumiKeyboardShortcuts)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: _Key(
+                              shortcut: shortcut,
+                              onTap: () => onInsert(shortcut)),
+                        ),
+                    ]),
+                  ),
                 ),
               ),
               SizedBox(height: 24, child: VerticalDivider(color: t.lineStrong)),
@@ -55,7 +65,24 @@ class LumiKeyboardToolbar extends StatelessWidget {
                 onPressed: onDismiss,
                 icon: const Icon(AppIcons.keyboardOff),
               ),
-              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Executar',
+                onPressed: onExecute,
+                style: IconButton.styleFrom(
+                  backgroundColor: t.volt,
+                  foregroundColor: t.onVolt,
+                  disabledBackgroundColor: t.voltSoft,
+                  disabledForegroundColor: t.inkMuted,
+                  // Draws at 40px, concentric with the bar, and still answers
+                  // to 44px of touch.
+                  minimumSize: const Size.square(40),
+                  fixedSize: const Size.square(40),
+                  shape: const CircleBorder(),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                icon: const Icon(AppIcons.playFilled, size: 18),
+              ),
+              SizedBox(width: compact ? 2 : 6),
             ]),
           ),
         ),
@@ -78,12 +105,11 @@ class _Key extends StatelessWidget {
       onPressed: onTap,
       style: TextButton.styleFrom(
         foregroundColor: t.ink,
-        backgroundColor: t.surface,
+        backgroundColor: t.ink.withValues(alpha: .07),
         // The button draws at 38px and still answers to 44px of touch.
         minimumSize: const Size(40, 38),
         tapTargetSize: MaterialTapTargetSize.padded,
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        side: BorderSide(color: t.line),
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.sm)),
         textStyle: AppText.code.copyWith(fontWeight: FontWeight.w500),

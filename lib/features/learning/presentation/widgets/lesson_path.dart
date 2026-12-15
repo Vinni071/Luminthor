@@ -125,12 +125,6 @@ class LessonNode extends StatelessWidget {
             ? RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg))
             : const OvalBorder(),
-        halo: [
-          if (_current) ...[
-            BoxShadow(color: t.voltSoft, spreadRadius: 12),
-            BoxShadow(color: t.bg, spreadRadius: 8),
-          ],
-        ],
         child: SizedBox.fromSize(
           size: _size,
           child: Icon(
@@ -149,12 +143,12 @@ class LessonNode extends StatelessWidget {
     final label = Expanded(
       flex: 2,
       child: Container(
-        // Level with the face of the button, not with its step, and clear of
-        // the halo.
+        // Level with the icon, which sits on the face of the button, or with
+        // the ring of the current lesson, and clear of it.
         padding: EdgeInsets.only(
             left: _current && leftSide ? 10 : 0,
             right: _current && !leftSide ? 10 : 0,
-            bottom: _depth),
+            bottom: _current ? 0 : _depth),
         alignment: leftSide ? Alignment.centerLeft : Alignment.centerRight,
         child: _current
             ? _StartBalloon(title: lesson.title, onTap: onTap)
@@ -178,12 +172,37 @@ class LessonNode extends StatelessWidget {
         child: Row(children: [
           if (leftSide) const Spacer() else label,
           if (!leftSide) const SizedBox(width: 16),
-          button,
+          _current ? _ring(t, button) : button,
           if (leftSide) const SizedBox(width: 16),
           if (leftSide) label else const Spacer(),
         ]),
       ),
     );
+  }
+
+  /// Circles the whole button, step included, at the same distance all around.
+  Widget _ring(AppTokens t, Widget button) {
+    const reach = 12.0;
+    final side = BorderSide(color: t.voltSoft, width: 4);
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: -reach,
+        top: -reach,
+        right: -reach,
+        bottom: -reach,
+        child: DecoratedBox(
+          key: const ValueKey('current-lesson-ring'),
+          decoration: ShapeDecoration(
+            shape: lesson.isProject
+                ? RoundedRectangleBorder(
+                    side: side,
+                    borderRadius: BorderRadius.circular(AppRadius.lg + reach))
+                : CircleBorder(side: side),
+          ),
+        ),
+      ),
+      button,
+    ]);
   }
 }
 

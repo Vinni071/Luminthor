@@ -9,6 +9,9 @@ import 'package:luminthor/app/theme/app_icons.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
 import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/features/editor/presentation/screens/editor_screen.dart';
+import 'package:luminthor/features/learning/domain/entities/learning_path.dart';
+import 'package:luminthor/features/learning/domain/entities/learning_progress.dart';
+import 'package:luminthor/features/learning/presentation/widgets/lesson_path.dart';
 import 'package:luminthor/shared/widgets/liquid_glass_nav_bar.dart';
 
 /// Distance between the middle of what [icon] draws and the middle of its box,
@@ -96,17 +99,51 @@ void main() {
             from: tester.getCenter(find.byIcon(AppIcons.folder))));
   });
 
-  testWidgets('Executar lines up with the icons beside it', (tester) async {
+  testWidgets('Executar lines up with the tabs beside it', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
       child: MaterialApp(theme: AppTheme.darkTheme, home: const EditorScreen()),
     ));
-    final face = find.descendant(
-        of: find.byKey(const ValueKey('editor-execute')),
-        matching: find.byType(InkWell));
-    expect(tester.getCenter(face).dy,
-        tester.getCenter(find.byIcon(AppIcons.ellipsisVertical)).dy);
+    final dock = find.byKey(const ValueKey('editor-dock'));
+    Offset center(Finder finder) =>
+        tester.getCenter(find.descendant(of: dock, matching: finder));
+    expect(center(find.byIcon(AppIcons.playFilled)).dy,
+        center(find.byIcon(AppIcons.braces)).dy);
+    expect(center(find.text('Executar')).dy,
+        closeTo(center(find.text('Tokens')).dy, 1));
+    expect(
+        center(find.text('Executar')).dx,
+        closeTo(
+            tester.getCenter(find.byKey(const ValueKey('editor-execute'))).dx,
+            .1));
+  });
+
+  testWidgets('The ring of the current lesson surrounds the whole button',
+      (tester) async {
+    // A lesson and a project, whose button has another shape.
+    for (final completed in [0, 2]) {
+      final lesson = LearningPath.lessons[completed];
+      expect(lesson.isProject, completed == 2);
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.darkTheme,
+        home: Scaffold(
+          body: LessonNode(
+            lesson: lesson,
+            progress: LearningProgress(
+                LearningPath.lessons.take(completed).map((l) => l.id)),
+            leftSide: true,
+            onTap: () {},
+          ),
+        ),
+      ));
+      final ring =
+          tester.getRect(find.byKey(const ValueKey('current-lesson-ring')));
+      // The step of the button is part of its height.
+      final button =
+          tester.getRect(find.byKey(const ValueKey('continue-learning')));
+      expect(ring, button.inflate(12));
+    }
   });
 }

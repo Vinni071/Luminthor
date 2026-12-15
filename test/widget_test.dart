@@ -86,9 +86,7 @@ void main() {
     await tester.pump();
     expect(
         container.read(workspaceProvider).activeDocument!.source, 'print(42);');
-    await tester.tap(find.byTooltip('Mais opções'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Exportar arquivo'));
+    await tester.tap(find.byTooltip('Exportar arquivo'));
     await tester.pumpAndSettle();
     expect(files.exportedName, 'teste.lumi');
     expect(files.exportedSource, 'print(42);');

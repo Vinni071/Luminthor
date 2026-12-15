@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:luminthor/features/editor/presentation/widgets/editor_dock.dart';
 import 'package:luminthor/main.dart' as app;
-import 'package:luminthor/shared/widgets/app_buttons.dart';
 
 /// Gera capturas de todas as telas em proporção 9x16 (1080x1920, layout mobile).
 ///
@@ -226,10 +226,11 @@ Future<void> _openEditor(WidgetTester tester, String name, String source) async 
 }
 
 Future<void> _execute(WidgetTester tester) async {
-  // Chama o botão direto: o teclado virtual pode cobrir o ponto do toque.
-  tester
-      .widget<AppButton>(find.byKey(const ValueKey('editor-execute')))
-      .onPressed!();
+  // A barra do editor só aparece com o teclado virtual recolhido.
+  final button = find.byKey(const ValueKey('editor-execute'));
+  FocusManager.instance.primaryFocus?.unfocus();
+  await _until(tester, () => button.evaluate().isNotEmpty);
+  tester.widget<ExecuteButton>(button).onPressed();
   await _frames(tester, 6);
 }
 

@@ -6,8 +6,11 @@ import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/lumi_value_format.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/analysis_header.dart';
+import 'package:luminthor/features/editor/presentation/widgets/editor_chrome.dart';
 import 'package:luminthor/shared/widgets/app_buttons.dart';
 import 'package:luminthor/shared/widgets/app_surfaces.dart';
+import 'package:luminthor/shared/widgets/glass_icon_button.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 import 'package:luminthor/src/rust/interpreter.dart';
 import 'package:luminthor/src/rust/interpreter/environment.dart';
 
@@ -45,45 +48,59 @@ class DebuggerTab extends ConsumerWidget {
     if (step == null) return const SizedBox.shrink();
     final index = state.currentStepIndex;
     return LayoutBuilder(builder: (context, constraints) {
+      final covered = MediaQuery.paddingOf(context);
       // Short screens scroll the step with the memory instead of pinning it.
-      final pinStep = constraints.maxHeight >= 420;
+      final pinStep = constraints.maxHeight - covered.vertical >= 420;
       final currentStep = _StepCard(key: ValueKey(index), step: step);
-      return Column(children: [
-        _Timeline(
-          index: index,
-          length: trace.length,
-          onBack: notifier.stepBackward,
-          onForward: notifier.stepForward,
-          onSeek: notifier.goToStep,
-          onStop: notifier.stopDebugging,
+      const gap = EditorWindow.gap;
+      return CustomScrollView(slivers: [
+        // The memory scrolls behind the controls.
+        PinnedHeaderSliver(
+          child: Stack(children: [
+            // Nothing shows in the crack between the title bar and the panel.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: covered.top + gap + AppRadius.lg,
+              child: ScrollEdge(Alignment.topCenter,
+                  solid:
+                      (covered.top + gap) / (covered.top + gap + AppRadius.lg)),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(gap, covered.top + gap, gap, 0),
+              child: _Timeline(
+                index: index,
+                length: trace.length,
+                onBack: notifier.stepBackward,
+                onForward: notifier.stepForward,
+                onSeek: notifier.goToStep,
+                onStop: notifier.stopDebugging,
+                step: pinStep ? currentStep : null,
+              ),
+            ),
+          ]),
         ),
-        if (pinStep)
-          Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: currentStep),
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-                16, 12, 16, 16 + MediaQuery.paddingOf(context).bottom),
-            children: [
-              if (!pinStep) ...[currentStep, const SizedBox(height: 16)],
-              const GroupLabel('Memória'),
-              for (final scope in step.scopes) _ScopeCard(scope: scope),
-              const SizedBox(height: 12),
-              const GroupLabel('Pilha de chamadas'),
-              _CallStack(frames: step.callStack),
-              const SizedBox(height: 20),
-              const GroupLabel('Saída até aqui'),
-              _StepOutput(output: state.visibleOutput),
-            ],
-          ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(14, 16, 14, covered.bottom + 16),
+          sliver: SliverList.list(children: [
+            if (!pinStep) ...[currentStep, const SizedBox(height: 16)],
+            const GroupLabel('Memória'),
+            for (final scope in step.scopes) _ScopeCard(scope: scope),
+            const SizedBox(height: 12),
+            const GroupLabel('Pilha de chamadas'),
+            _CallStack(frames: step.callStack),
+            const SizedBox(height: 20),
+            const GroupLabel('Saída até aqui'),
+            _StepOutput(output: state.visibleOutput),
+          ]),
         ),
       ]);
     });
   }
 }
 
-/// Position in the trace and the controls that move it.
+/// Glass panel with the position in the trace and the controls that move it.
 class _Timeline extends StatelessWidget {
   final int index;
   final int length;
@@ -92,6 +109,9 @@ class _Timeline extends StatelessWidget {
   final ValueChanged<int> onSeek;
   final VoidCallback onStop;
 
+  /// The current step, when there is height to keep it in sight.
+  final Widget? step;
+
   const _Timeline({
     required this.index,
     required this.length,
@@ -99,46 +119,53 @@ class _Timeline extends StatelessWidget {
     required this.onForward,
     required this.onSeek,
     required this.onStop,
+    required this.step,
   });
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final last = length - 1;
-    return Container(
-      decoration: BoxDecoration(
-          color: t.surface, border: Border(bottom: BorderSide(color: t.line))),
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+    return LiquidGlass(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      lens: GlassLens.panel,
+      fill: t.glassPanel,
       child: Column(children: [
-        Row(children: [
-          Expanded(
-            child: Text('Passo ${index + 1} de $length', style: AppText.label),
-          ),
-          AppTileButton(
-              icon: AppIcons.arrowLeft,
-              tooltip: 'Voltar um passo',
-              onPressed: index > 0 ? onBack : null),
-          const SizedBox(width: 8),
-          AppTileButton(
-              icon: AppIcons.arrowRight,
-              tooltip: 'Avançar um passo',
-              onPressed: index < last ? onForward : null),
-          const SizedBox(width: 4),
-          IconButton(
-              tooltip: 'Parar depuração',
-              onPressed: onStop,
-              icon: Icon(AppIcons.x, color: t.inkMuted)),
-        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+          child: Row(children: [
+            Expanded(
+              child:
+                  Text('Passo ${index + 1} de $length', style: AppText.label),
+            ),
+            GlassIconButton(
+                icon: AppIcons.arrowLeft,
+                tooltip: 'Voltar um passo',
+                onPressed: index > 0 ? onBack : null),
+            const SizedBox(width: 8),
+            GlassIconButton(
+                icon: AppIcons.arrowRight,
+                tooltip: 'Avançar um passo',
+                onPressed: index < last ? onForward : null),
+            const SizedBox(width: 4),
+            IconButton(
+                tooltip: 'Parar depuração',
+                onPressed: onStop,
+                icon: Icon(AppIcons.x, color: t.inkMuted)),
+          ]),
+        ),
         Slider(
           value: index.toDouble(),
           // At both ends the thumb touches the margins of the panel.
-          padding: const EdgeInsets.fromLTRB(10, 14, 22, 14),
+          padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 14),
           max: last > 0 ? last.toDouble() : 1,
           divisions: last > 0 ? last : null,
           semanticFormatterCallback: (value) =>
               'Passo ${value.round() + 1} de $length',
           onChanged: last > 0 ? (value) => onSeek(value.round()) : null,
         ),
+        if (step != null)
+          Padding(padding: const EdgeInsets.fromLTRB(8, 0, 8, 8), child: step),
       ]),
     );
   }

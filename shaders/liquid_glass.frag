@@ -73,9 +73,14 @@ void main() {
   // Only the rim splits colours; one sample serves all three elsewhere.
   bool split = length(shift) * uChroma > 0.25;
 
+  // Turning the taps by a different angle on each pixel hides their pattern in
+  // a fine grain, like frosted glass.
+  float turn = 6.2831853 * fract(52.9829189 *
+      fract(dot(floor(FlutterFragCoord().xy), vec2(0.06711056, 0.00583715))));
+
   vec3 color = vec3(0.0);
   for (int i = 0; i < TAPS; i++) {
-    float angle = float(i) * GOLDEN_ANGLE;
+    float angle = turn + float(i) * GOLDEN_ANGLE;
     float reach = blur * sqrt((float(i) + 0.5) / float(TAPS));
     vec2 tap = vec2(cos(angle), sin(angle)) * reach;
     vec3 light = backdrop(green + tap);

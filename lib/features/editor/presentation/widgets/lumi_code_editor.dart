@@ -22,6 +22,10 @@ class LumiCodeEditor extends StatefulWidget {
   /// Lines with a compilation error, whose numbers turn red.
   final Set<int> errorLines;
 
+  /// How far the code goes on being drawn past the edges of the editor, behind
+  /// the glass that covers them.
+  final EdgeInsets bleed;
+
   const LumiCodeEditor({
     super.key,
     required this.controller,
@@ -31,6 +35,7 @@ class LumiCodeEditor extends StatefulWidget {
     this.readOnly = false,
     this.highlightedLine,
     this.errorLines = const {},
+    this.bleed = EdgeInsets.zero,
   });
 
   @override
@@ -218,6 +223,8 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
     final strut =
         StrutStyle.fromTextStyle(widget.style, forceStrutHeight: true);
     final t = context.tokens;
+    final bleed = widget.bleed;
+    final clip = bleed == EdgeInsets.zero ? Clip.hardEdge : Clip.none;
 
     return LayoutBuilder(builder: (context, constraints) {
       final viewport = Size(constraints.maxWidth, constraints.maxHeight);
@@ -311,7 +318,9 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
           _popupVisible = completionPopup != null;
 
           return ClipRect(
+            clipBehavior: clip,
             child: Stack(
+              clipBehavior: clip,
               children: [
                 if (cursorLine != null)
                   Positioned(
@@ -357,6 +366,7 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                             controller: widget.controller,
                             focusNode: widget.focusNode,
                             scrollController: _scrollController,
+                            clipBehavior: clip,
                             expands: true,
                             minLines: null,
                             maxLines: null,
@@ -387,8 +397,9 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                   ),
                 ),
                 for (var i = 0; i < lines.length; i++)
-                  if (lines[i].top - scrollOffset < constraints.maxHeight &&
-                      lines[i].top + rowHeight - scrollOffset > 0)
+                  if (lines[i].top - scrollOffset <
+                          constraints.maxHeight + bleed.bottom &&
+                      lines[i].top + rowHeight - scrollOffset > -bleed.top)
                     Positioned(
                       top: lines[i].top - scrollOffset,
                       left: 0,

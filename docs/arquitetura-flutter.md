@@ -53,10 +53,15 @@ as cores com `context.tokens`, os estilos de texto em `AppText` e as medidas em
 - **Profundidade**: botões e cartões de ação têm um degrau sólido de 4 px que some
   ao toque (`PressSurface`). Não há sombras difusas nem degradês.
 - **Vidro líquido**: só em superfícies que flutuam sobre conteúdo, como a barra
-  inferior (`LiquidGlassNavBar`). `LiquidGlass` refrata o fundo com
+  inferior (`LiquidGlassNavBar`), o console, a linha do tempo do depurador e os
+  atalhos do teclado. `LiquidGlass` refrata o fundo com
   `shaders/liquid_glass.frag`, que depende do Impeller. Sem ele (web, por exemplo)
   o mesmo widget recorre a desfoque e ampliação simples. Superfícies pequenas usam
   `GlassSurfacePainter`, que só desenha a aparência.
+- **Janela do editor**: `EditorWindow` ocupa a tela até embaixo da barra de vidro
+  e informa aos painéis, pelo `padding` do `MediaQuery`, quanto dela está coberto.
+  Cada painel usa esse valor como margem interna e, assim, rola por trás do vidro.
+  Com o celular deitado, a barra sobe para a linha dos botões.
 - **Ícones**: `AppIcons` é gerado, com a fonte `LuminthorIcons.ttf`, por
   `tool/build_icon_font.py`. Para incluir um ícone, edite o script e rode-o de novo.
 - **Acessibilidade**: animações respeitam a opção de reduzir movimento do sistema,

@@ -6,11 +6,12 @@ import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/compile_error_details.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/shared/widgets/app_surfaces.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 import 'package:luminthor/src/rust/errors.dart';
 
 enum _ConsoleView { output, diagnostics }
 
-/// Sheet under the code with the program's output and its errors.
+/// Glass sheet over the code with the program's output and its errors.
 class ConsolePanel extends ConsumerStatefulWidget {
   final double contentHeight;
 
@@ -71,18 +72,16 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
     final t = context.tokens;
     final state = ref.watch(editorProvider);
     final errors = state.compileResult?.errors ?? const <CompileError>[];
-    return Container(
-      decoration: BoxDecoration(
-        color: t.bg,
-        borderRadius: widget.showHeader
-            ? const BorderRadius.vertical(top: Radius.circular(AppRadius.lg))
-            : null,
-        border: widget.showHeader ? Border.all(color: t.line) : null,
-      ),
+    return LiquidGlass(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      lens: GlassLens.panel,
+      fill: t.glassPanel,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (widget.showHeader) _header(t, state, errors),
+          if (widget.showHeader)
+            MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.3, child: _header(t, state, errors)),
           SizeTransition(
             sizeFactor: _expandAnimation,
             alignment: AlignmentDirectional.topStart,
@@ -95,14 +94,13 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
               },
             ),
           ),
-          SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );
   }
 
   Widget _header(AppTokens t, CompilerState state, List<CompileError> errors) {
-    final dense = MediaQuery.sizeOf(context).width < 360;
+    final dense = MediaQuery.sizeOf(context).width < 390;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => _setExpanded(!_expanded),
@@ -233,7 +231,7 @@ class _ConsoleTab extends StatelessWidget {
         style: TextButton.styleFrom(
           foregroundColor: color,
           minimumSize: const Size(44, 44),
-          padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10),
+          padding: EdgeInsets.symmetric(horizontal: dense ? 5 : 10),
           textStyle: AppText.label.copyWith(
               fontSize: 13,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
