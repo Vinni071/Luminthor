@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/features/editor/domain/lumi_completion.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_controller.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_completion_popup.dart';
@@ -15,7 +15,12 @@ class LumiCodeEditor extends StatefulWidget {
   final TextStyle style;
   final ValueChanged<String> onChanged;
   final bool readOnly;
+
+  /// Line of the current debugging step.
   final int? highlightedLine;
+
+  /// Lines with a compilation error, whose numbers turn red.
+  final Set<int> errorLines;
 
   const LumiCodeEditor({
     super.key,
@@ -25,6 +30,7 @@ class LumiCodeEditor extends StatefulWidget {
     required this.onChanged,
     this.readOnly = false,
     this.highlightedLine,
+    this.errorLines = const {},
   });
 
   @override
@@ -32,6 +38,9 @@ class LumiCodeEditor extends StatefulWidget {
 }
 
 class _LumiCodeEditorState extends State<LumiCodeEditor> {
+  /// Space after the text; the line highlight runs under it to the edge.
+  static const _endPadding = 12.0;
+
   final _scrollController = ScrollController();
   bool _needsReveal = true;
   Size? _viewport;
@@ -208,6 +217,7 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
     final textScaler = MediaQuery.textScalerOf(context);
     final strut =
         StrutStyle.fromTextStyle(widget.style, forceStrutHeight: true);
+    final t = context.tokens;
 
     return LayoutBuilder(builder: (context, constraints) {
       final viewport = Size(constraints.maxWidth, constraints.maxHeight);
@@ -216,7 +226,8 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
         _needsReveal = true;
       }
       return AnimatedBuilder(
-        animation: Listenable.merge([widget.controller, _scrollController]),
+        animation: Listenable.merge(
+            [widget.controller, widget.focusNode, _scrollController]),
         builder: (context, _) {
           final source = widget.controller.text;
           final starts = <int>[0];
@@ -228,12 +239,12 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
             textDirection: TextDirection.ltr,
             textScaler: textScaler,
           )..layout();
-          final gutterWidth = numberPainter.width + 20;
+          final gutterWidth = math.max(numberPainter.width, 18.0) + 28;
           numberPainter.dispose();
 
           // EditableText reserves 2px for the cursor and a 1px caret gap.
-          final textWidth =
-              math.max(0.0, constraints.maxWidth - gutterWidth - 3);
+          final textWidth = math.max(
+              0.0, constraints.maxWidth - gutterWidth - _endPadding - 3);
           final painter = TextPainter(
             text: widget.controller.buildTextSpan(
               context: context,
@@ -275,6 +286,14 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
               selected != null && selected > 0 && selected <= lines.length
                   ? lines[selected - 1]
                   : null;
+          // While typing, the cursor's line stands out instead.
+          final cursor = widget.controller.selection;
+          final cursorLine = selected == null &&
+                  widget.focusNode.hasFocus &&
+                  cursor.isValid &&
+                  cursor.isCollapsed
+              ? starts.lastIndexWhere((start) => start <= cursor.baseOffset) + 1
+              : null;
           if (_needsReveal && selectedRect != null) {
             _needsReveal = false;
             _revealLine(selectedRect, constraints.maxHeight);
@@ -294,6 +313,14 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
           return ClipRect(
             child: Stack(
               children: [
+                if (cursorLine != null)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: lines[cursorLine - 1].top - scrollOffset,
+                    height: lines[cursorLine - 1].height,
+                    child: IgnorePointer(child: ColoredBox(color: t.voltSoft)),
+                  ),
                 if (selectedRect != null)
                   Positioned(
                     key: const ValueKey('debug-line-highlight'),
@@ -306,18 +333,18 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                         label: 'Linha $selected em depuração',
                         child: Container(
                           decoration: BoxDecoration(
-                            color: context.editorColors.secondary.withAlpha(31),
+                            color: t.voltSoft,
                             border: Border(
-                              left: BorderSide(
-                                  color: context.editorColors.secondary,
-                                  width: 3),
-                            ),
+                                left: BorderSide(color: t.volt, width: 3)),
                           ),
                         ),
                       ),
                     ),
                   ),
+                // The highlights above come and go; without a key the field
+                // would be rebuilt each time and drop the keyboard.
                 Positioned.fill(
+                  key: const ValueKey('editor-text'),
                   child: Row(
                     children: [
                       SizedBox(width: gutterWidth),
@@ -334,16 +361,19 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                             minLines: null,
                             maxLines: null,
                             keyboardType: TextInputType.multiline,
-                            cursorColor: context.editorColors.text,
+                            cursorColor: t.voltText,
                             textAlignVertical: TextAlignVertical.top,
                             textDirection: TextDirection.ltr,
                             style: widget.style,
                             strutStyle: strut,
                             decoration: InputDecoration(
-                              hintText: '// Escreva seu código Lumi aqui...',
+                              hintText: '// Escreva seu código Lumi aqui…',
                               hintStyle:
-                                  TextStyle(color: context.editorColors.subtle),
+                                  widget.style.copyWith(color: t.inkSubtle),
+                              filled: false,
                               border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
                               isCollapsed: true,
                               contentPadding: EdgeInsets.zero,
                             ),
@@ -352,6 +382,7 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                           ),
                         ),
                       ),
+                      const SizedBox(width: _endPadding),
                     ],
                   ),
                 ),
@@ -361,7 +392,7 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                     Positioned(
                       top: lines[i].top - scrollOffset,
                       left: 0,
-                      width: gutterWidth - 10,
+                      width: gutterWidth - 12,
                       height: rowHeight,
                       child: IgnorePointer(
                         child: Text(
@@ -369,9 +400,11 @@ class _LumiCodeEditorState extends State<LumiCodeEditor> {
                           key: ValueKey('editor-line-${i + 1}'),
                           textAlign: TextAlign.right,
                           style: widget.style.copyWith(
-                            color: selected == i + 1
-                                ? context.editorColors.secondary
-                                : context.editorColors.subtle,
+                            color: widget.errorLines.contains(i + 1)
+                                ? t.danger
+                                : i + 1 == (selected ?? cursorLine)
+                                    ? t.voltText
+                                    : t.inkSubtle,
                           ),
                           strutStyle: strut,
                         ),

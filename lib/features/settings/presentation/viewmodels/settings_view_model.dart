@@ -36,7 +36,11 @@ class SettingsNotifier extends Notifier<SettingsState> {
     final settings = ref.watch(settingsRepositoryProvider).load();
     return SettingsState(
       fontSize: settings.fontSize,
-      themeMode: settings.useLightTheme ? ThemeMode.light : ThemeMode.dark,
+      themeMode: settings.followSystemTheme
+          ? ThemeMode.system
+          : settings.useLightTheme
+              ? ThemeMode.light
+              : ThemeMode.dark,
     );
   }
 
@@ -46,11 +50,12 @@ class SettingsNotifier extends Notifier<SettingsState> {
     _save(_repository.saveFontSize(fontSize));
   }
 
-  void toggleTheme() {
-    final newMode =
-        state.themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    state = state.copyWith(themeMode: newMode);
-    _save(_repository.saveUseLightTheme(newMode == ThemeMode.light));
+  void setThemeMode(ThemeMode mode) {
+    if (mode == state.themeMode) return;
+    state = state.copyWith(themeMode: mode);
+    _save(_repository.saveTheme(
+        useLightTheme: mode == ThemeMode.light,
+        followSystemTheme: mode == ThemeMode.system));
   }
 
   /// Preferences apply immediately; a failed write only loses persistence,

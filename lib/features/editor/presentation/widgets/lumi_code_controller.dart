@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
+import 'package:luminthor/shared/widgets/lumi_code_view.dart';
 
 class LumiCodeController extends TextEditingController {
   LumiCodeController({super.text});
@@ -41,90 +42,6 @@ class LumiCodeController extends TextEditingController {
     required BuildContext context,
     TextStyle? style,
     required bool withComposing,
-  }) {
-    final spans = <TextSpan>[];
-    final textContent = text;
-
-    // Define rules for token matches (order matters!)
-    final patterns = [
-      // Comments
-      RegExp(r'//.*'),
-      RegExp(r'/\*[\s\S]*?\*/'),
-      // Strings
-      RegExp(r'"[^"\\]*(?:\\.[^"\\]*)*"'),
-      // Keywords
-      RegExp(
-        r'\b(?:var|const|if|else|while|for|fn|return|print|read|true|false|null|and|or|not|in|break|continue)\b',
-      ),
-      // Numbers
-      RegExp(r'\b\d+(?:\.\d+)?\b'),
-      // Identifiers / Operators (will fall back to default)
-    ];
-
-    // Combiner RegExp
-    final combinedPattern = RegExp(
-      patterns.map((p) => '(${p.pattern})').join('|'),
-    );
-
-    int lastMatchEnd = 0;
-
-    combinedPattern.allMatches(textContent).forEach((match) {
-      // Add plain text before match
-      if (match.start > lastMatchEnd) {
-        spans.add(
-          TextSpan(
-            text: textContent.substring(lastMatchEnd, match.start),
-            style: style,
-          ),
-        );
-      }
-
-      // Add highlighted match
-      final matchText = match.group(0)!;
-      TextStyle? matchStyle;
-
-      if (match.group(1) != null || match.group(2) != null) {
-        // Comments (LineComment or BlockComment)
-        matchStyle = TextStyle(
-            color: context.editorColors.syntaxComment,
-            fontStyle: FontStyle.italic);
-      } else if (match.group(3) != null) {
-        // Strings
-        matchStyle = TextStyle(color: context.editorColors.syntaxLiteralString);
-      } else if (match.group(4) != null) {
-        // Keywords
-        matchStyle = TextStyle(
-          color: context.editorColors.syntaxKeyword,
-          fontWeight: FontWeight.bold,
-        );
-      } else if (match.group(5) != null) {
-        // Numbers
-        matchStyle = TextStyle(color: context.editorColors.syntaxLiteralInt);
-      }
-
-      spans.add(
-        TextSpan(
-          text: matchText,
-          style: matchStyle ?? style,
-        ),
-      );
-
-      lastMatchEnd = match.end;
-    });
-
-    // Add trailing plain text
-    if (lastMatchEnd < textContent.length) {
-      spans.add(
-        TextSpan(
-          text: textContent.substring(lastMatchEnd),
-          style: style,
-        ),
-      );
-    }
-
-    return TextSpan(
-      style: style,
-      children: spans,
-    );
-  }
+  }) =>
+      highlightLumi(text, context.tokens, style: style);
 }

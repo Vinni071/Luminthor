@@ -2,11 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:luminthor/app/router/app_routes.dart';
+import 'package:luminthor/app/theme/app_icons.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/learning/domain/entities/learning_path.dart';
 import 'package:luminthor/features/learning/presentation/viewmodels/learning_view_model.dart';
-import 'package:luminthor/features/learning/presentation/widgets/learning_style.dart';
+import 'package:luminthor/features/learning/presentation/widgets/lesson_result_panel.dart';
 import 'package:luminthor/features/workspace/domain/entities/workspace_document.dart';
+import 'package:luminthor/shared/widgets/app_buttons.dart';
+import 'package:luminthor/shared/widgets/app_surfaces.dart';
+import 'package:luminthor/shared/widgets/lumi_code_view.dart';
+import 'package:luminthor/shared/widgets/press_surface.dart';
 
 class LessonScreen extends ConsumerStatefulWidget {
   final String lessonId;
@@ -42,6 +49,11 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     context.push(AppRoutes.editorLocation(fromLearning: true));
   }
 
+  void _selectAnswer(int index) => setState(() {
+        _answer = index;
+        _correct = null;
+      });
+
   Future<void> _checkAnswer(LumiLesson lesson) async {
     if (_answer == null || _saving) return;
     setState(() {
@@ -63,306 +75,259 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
     }
   }
 
+  void _next(LumiLesson lesson) {
+    final index = LearningPath.lessons.indexOf(lesson);
+    if (index + 1 < LearningPath.lessons.length) {
+      context.pushReplacement(
+          AppRoutes.lessonLocation(LearningPath.lessons[index + 1].id));
+    } else {
+      context.go(AppRoutes.learning);
+    }
+  }
+
   void _back() =>
       context.canPop() ? context.pop() : context.go(AppRoutes.learning);
 
   @override
   Widget build(BuildContext context) {
-    final c = LearningColors.of(context);
     final lesson = LearningPath.lessonById(widget.lessonId);
     final progress = ref.watch(learningProvider);
     final unlocked = lesson != null && progress.isUnlocked(lesson);
+    final correct = _correct;
     return Scaffold(
-      backgroundColor: c.background,
-      appBar: AppBar(
-        backgroundColor: c.background,
-        foregroundColor: c.text,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-            tooltip: 'Voltar à trilha',
-            onPressed: _back,
-            icon: const Icon(Icons.arrow_back_rounded)),
-        title: Text(
-            lesson?.isProject == true ? 'Hora de criar' : 'Uma nova descoberta',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-        centerTitle: false,
-      ),
       body: SafeArea(
-        top: false,
-        child: !unlocked
-            ? Center(
-                child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.lock_outline_rounded, size: 48, color: c.muted),
-                  const SizedBox(height: 16),
-                  Text(
-                      lesson == null
-                          ? 'Esta aula não foi encontrada.'
-                          : 'Conclua a etapa anterior para abrir esta aula.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: c.text)),
-                  const SizedBox(height: 16),
-                  FilledButton(
-                      onPressed: () => context.go(AppRoutes.learning),
-                      style: learningButtonStyle(c),
-                      child: const Text('Ver minha trilha')),
-                ]),
-              ))
-            : Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: ListView(
-                    key: ValueKey('lesson-content-${lesson.id}'),
-                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
-                    children: [
-                      Wrap(spacing: 8, runSpacing: 8, children: [
-                        LearningStat(
-                            icon: Icons.schedule_rounded,
-                            label: '${lesson.minutes} min'),
-                        LearningStat(
-                            icon: Icons.bolt_rounded, label: '${lesson.xp} XP'),
-                        if (progress.isCompleted(lesson))
-                          const LearningStat(
-                              icon: Icons.check_circle_outline_rounded,
-                              label: 'Concluída'),
-                      ]),
-                      const SizedBox(height: 22),
-                      Text(lesson.title,
-                          style: TextStyle(
-                              color: c.text,
-                              fontSize: 32,
-                              height: 1.15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1)),
-                      const SizedBox(height: 16),
-                      Text(lesson.explanation,
-                          style: TextStyle(
-                              color: c.text, fontSize: 15, height: 1.8)),
-                      const SizedBox(height: 26),
-                      _sectionTitle(c, 'Veja em Lumi', Icons.code_rounded),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                            color: c.palette.console,
-                            borderRadius: BorderRadius.circular(20)),
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: SelectableText(lesson.code,
-                              style: TextStyle(
-                                  color: c.palette.syntaxIdentifier,
-                                  fontFamily: 'monospace',
-                                  fontSize: 13,
-                                  height: 1.8)),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _card(
-                          c,
-                          Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('SAÍDA ESPERADA',
-                                    style: TextStyle(
-                                        color: c.muted,
-                                        fontSize: 10,
-                                        letterSpacing: 1.4,
-                                        fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 8),
-                                SelectableText(lesson.output,
-                                    style: TextStyle(
-                                        color: c.text,
-                                        fontFamily: 'monospace',
-                                        fontSize: 13,
-                                        height: 1.6)),
-                              ])),
-                      const SizedBox(height: 26),
-                      _sectionTitle(
-                          c, 'Agora é com você', Icons.science_outlined),
-                      const SizedBox(height: 12),
-                      Text(lesson.challenge,
-                          style: TextStyle(
-                              color: c.text, fontSize: 14, height: 1.7)),
-                      const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        key: const ValueKey('practice-lesson'),
-                        onPressed: () => _practice(lesson),
-                        style: OutlinedButton.styleFrom(
-                            foregroundColor: c.text,
-                            side: BorderSide(color: c.border),
-                            minimumSize: const Size(48, 52),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16))),
-                        icon: const Icon(Icons.terminal_rounded, size: 20),
-                        label: const Text('Praticar no editor'),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                          'Seu exercício fica salvo em Arquivos. Volte para esta aula depois de experimentar.',
-                          style: TextStyle(
-                              color: c.muted, fontSize: 12, height: 1.6)),
-                      const SizedBox(height: 30),
-                      _card(
-                          c,
-                          Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _sectionTitle(c, 'Confira sua descoberta',
-                                    Icons.psychology_outlined),
-                                const SizedBox(height: 10),
-                                Text(
-                                    'Acerte a pergunta para concluir a etapa. A prática no editor é livre.',
-                                    style: TextStyle(
-                                        color: c.muted,
-                                        fontSize: 12,
-                                        height: 1.6)),
-                                const SizedBox(height: 20),
-                                Text(lesson.question,
-                                    style: TextStyle(
-                                        color: c.text,
-                                        fontSize: 16,
-                                        height: 1.5,
-                                        fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 16),
-                                for (var i = 0; i < lesson.answers.length; i++)
-                                  Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: Semantics(
-                                      selected: _answer == i,
-                                      child: OutlinedButton(
-                                        key: ValueKey('answer-$i'),
-                                        onPressed: _saving || _correct == true
-                                            ? null
-                                            : () => setState(() {
-                                                  _answer = i;
-                                                  _correct = null;
-                                                }),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: c.text,
-                                          disabledForegroundColor: c.text,
-                                          backgroundColor:
-                                              _answer == i ? c.tint : c.surface,
-                                          side: BorderSide(
-                                              color: _answer == i
-                                                  ? c.accent
-                                                  : c.border,
-                                              width: _answer == i ? 2 : 1),
-                                          padding: const EdgeInsets.all(16),
-                                          shape: RoundedRectangleBorder(
-                                              borderRadius:
-                                                  BorderRadius.circular(14)),
-                                        ),
-                                        child: Row(children: [
-                                          Icon(
-                                              _answer == i
-                                                  ? Icons.radio_button_checked
-                                                  : Icons
-                                                      .radio_button_unchecked,
-                                              size: 20),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                              child: Text(lesson.answers[i],
-                                                  style: const TextStyle(
-                                                      fontSize: 13,
-                                                      height: 1.5))),
-                                        ]),
-                                      ),
-                                    ),
-                                  ),
-                                if (_correct != null) ...[
-                                  const SizedBox(height: 8),
-                                  Semantics(
-                                    liveRegion: true,
-                                    child: Text(
-                                        _correct!
-                                            ? 'Isso mesmo! ${lesson.feedback}'
-                                            : 'Ainda não. ${lesson.feedback} Tente novamente.',
-                                        key: const ValueKey('answer-feedback'),
-                                        style: TextStyle(
-                                            color: c.text,
-                                            fontSize: 13,
-                                            height: 1.7)),
-                                  ),
-                                ],
-                                if (_saveError != null)
-                                  Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 12),
-                                      child: Text(_saveError!,
-                                          style: TextStyle(color: c.text))),
-                                const SizedBox(height: 18),
-                                if (_correct != true)
-                                  FilledButton(
-                                    key: const ValueKey('check-answer'),
-                                    style: learningButtonStyle(c),
-                                    onPressed: _answer == null || _saving
-                                        ? null
-                                        : () => _checkAnswer(lesson),
-                                    child: Text(_saving
-                                        ? 'Salvando...'
-                                        : 'Conferir resposta'),
-                                  )
-                                else ...[
-                                  Text(
-                                      progress.nextLesson == null
-                                          ? 'Jornada concluída. Sua conquista: Criador Lumi!'
-                                          : 'Etapa concluída! A próxima descoberta está liberada.',
-                                      style: TextStyle(
-                                          color: c.text,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.5)),
-                                  const SizedBox(height: 14),
-                                  FilledButton.icon(
-                                    key: const ValueKey('next-lesson'),
-                                    style: learningButtonStyle(c),
-                                    onPressed: () {
-                                      final index =
-                                          LearningPath.lessons.indexOf(lesson);
-                                      if (index + 1 <
-                                          LearningPath.lessons.length) {
-                                        context.pushReplacement(
-                                            AppRoutes.lessonLocation(
-                                                LearningPath
-                                                    .lessons[index + 1].id));
-                                      } else {
-                                        context.go(AppRoutes.learning);
-                                      }
-                                    },
-                                    icon:
-                                        const Icon(Icons.arrow_forward_rounded),
-                                    label: Text(
-                                        LearningPath.lessons.last == lesson
-                                            ? 'Ver minhas conquistas'
-                                            : 'Próxima descoberta'),
-                                  ),
-                                ],
-                              ])),
-                    ],
-                  ),
-                ),
-              ),
+        bottom: false,
+        child: Column(children: [
+          _LessonTopBar(progress: progress, onClose: _back),
+          Expanded(
+            child: unlocked
+                ? _content(lesson, progress)
+                : _Unavailable(
+                    message: lesson == null
+                        ? 'Esta aula não foi encontrada.'
+                        : 'Conclua a etapa anterior para abrir esta aula.'),
+          ),
+          if (unlocked && correct != null)
+            LessonResultPanel(
+              correct: correct,
+              feedback: lesson.feedback,
+              lastLesson: lesson == LearningPath.lessons.last,
+              onNext: () => _next(lesson),
+            ),
+        ]),
       ),
     );
   }
 
-  Widget _sectionTitle(LearningColors c, String title, IconData icon) =>
-      Row(children: [
-        Icon(icon, color: c.accent, size: 22),
-        const SizedBox(width: 9),
-        Expanded(
-            child: Text(title,
-                style: TextStyle(
-                    color: c.text, fontWeight: FontWeight.w800, fontSize: 16))),
-      ]);
+  Widget _content(LumiLesson lesson, LearningProgress progress) {
+    final t = context.tokens;
+    final locked = _saving || _correct == true;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: ListView(
+          key: ValueKey('lesson-content-${lesson.id}'),
+          padding: EdgeInsets.fromLTRB(
+              16, 4, 16, AppSpace.s5 + (_correct == null ? _bottomInset : 0)),
+          children: [
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              lesson.isProject
+                  ? const AppBadge('Projeto',
+                      icon: AppIcons.trophy, tone: BadgeTone.volt)
+                  : const AppBadge('Aula',
+                      icon: AppIcons.bookOpen, tone: BadgeTone.volt),
+              AppBadge('${lesson.minutes} min', icon: AppIcons.clock),
+              AppBadge('+${lesson.xp} raios', icon: AppIcons.zapFilled),
+              if (progress.isCompleted(lesson))
+                const AppBadge('Concluída',
+                    icon: AppIcons.check, tone: BadgeTone.success),
+            ]),
+            const SizedBox(height: AppSpace.s3),
+            Semantics(
+                header: true,
+                child: MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: ScreenTitle.maxTextScale,
+                    child: Text(lesson.title, style: AppText.display))),
+            const SizedBox(height: AppSpace.s3),
+            Text(lesson.explanation,
+                style: AppText.body.copyWith(height: 24 / 15)),
+            const SizedBox(height: AppSpace.s4),
+            const SectionHeading('Veja em Lumi'),
+            AppCard(child: LumiCodeView(lesson.code, showLineNumbers: true)),
+            const SizedBox(height: AppSpace.s3),
+            const GroupLabel('Saída esperada'),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                  color: t.surface2,
+                  borderRadius: BorderRadius.circular(AppRadius.md)),
+              child: SelectableText(lesson.output,
+                  style: AppText.code.copyWith(color: t.ink)),
+            ),
+            const SizedBox(height: AppSpace.s5),
+            const SectionHeading('Agora é com você'),
+            Text(lesson.challenge,
+                style: AppText.body.copyWith(height: 24 / 15)),
+            const SizedBox(height: AppSpace.s4),
+            AppButton(
+              key: const ValueKey('practice-lesson'),
+              kind: AppButtonKind.secondary,
+              icon: AppIcons.terminal,
+              label: 'Praticar no editor',
+              onPressed: () => _practice(lesson),
+            ),
+            const SizedBox(height: AppSpace.s2),
+            Text(
+                'Seu exercício fica salvo em Arquivos. Volte para esta aula depois de experimentar.',
+                style: AppText.caption.copyWith(color: t.inkMuted)),
+            const SizedBox(height: AppSpace.s6),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: AppBadge('Confira sua descoberta',
+                  icon: AppIcons.zapFilled, tone: BadgeTone.volt),
+            ),
+            const SizedBox(height: AppSpace.s3),
+            Text(lesson.question,
+                style: AppText.title.copyWith(fontSize: 20, height: 27 / 20)),
+            const SizedBox(height: AppSpace.s4),
+            for (var i = 0; i < lesson.answers.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _AnswerOption(
+                  key: ValueKey('answer-$i'),
+                  text: lesson.answers[i],
+                  selected: _answer == i,
+                  onTap: locked ? null : () => _selectAnswer(i),
+                ),
+              ),
+            if (_saveError != null) ...[
+              const SizedBox(height: AppSpace.s2),
+              Text(_saveError!, style: AppText.body.copyWith(color: t.danger)),
+            ],
+            if (_correct != true) ...[
+              const SizedBox(height: AppSpace.s3),
+              AppButton(
+                key: const ValueKey('check-answer'),
+                label: _saving ? 'Salvando…' : 'Conferir resposta',
+                busy: _saving,
+                onPressed: _answer == null ? null : () => _checkAnswer(lesson),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
 
-  Widget _card(LearningColors c, Widget child) => Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: c.border)),
-        child: child,
-      );
+  double get _bottomInset => MediaQuery.paddingOf(context).bottom;
+}
+
+/// Close button and how far the learner is in the trail.
+class _LessonTopBar extends StatelessWidget {
+  final LearningProgress progress;
+  final VoidCallback onClose;
+
+  const _LessonTopBar({required this.progress, required this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final done = progress.completed.length;
+    final total = LearningPath.lessons.length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 4, 16, 8),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 740),
+          child: Row(children: [
+            IconButton(
+                tooltip: 'Voltar à trilha',
+                onPressed: onClose,
+                icon: const Icon(AppIcons.x, size: 22)),
+            const SizedBox(width: 6),
+            Expanded(
+              child: AppProgressBar(
+                  value: progress.fraction,
+                  height: 14,
+                  semanticsLabel: 'Progresso da trilha: $done de $total aulas'),
+            ),
+            const SizedBox(width: 14),
+            Icon(AppIcons.zapFilled, size: 16, color: t.voltText),
+            const SizedBox(width: 4),
+            Semantics(
+              label: '${progress.xp} raios de experiência',
+              excludeSemantics: true,
+              child: Text('${progress.xp}',
+                  style: AppText.label.copyWith(fontWeight: FontWeight.w700)),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _AnswerOption extends StatelessWidget {
+  final String text;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _AnswerOption({
+    super.key,
+    required this.text,
+    required this.selected,
+    required this.onTap,
+  });
+
+  /// Answers with code read better in the code font.
+  bool get _isCode => RegExp(r'[;={}<>]|\w\(|^//').hasMatch(text);
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return PressSurface(
+      onTap: onTap,
+      selected: selected,
+      color: selected ? t.voltSoft : t.surface,
+      stepColor: selected ? t.voltPress : t.pressNeutral,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: selected ? t.volt : t.lineStrong, width: 1.5),
+      ),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text(text,
+            style: (_isCode ? AppText.code : AppText.body)
+                .copyWith(color: t.ink, fontWeight: FontWeight.w500)),
+      ),
+    );
+  }
+}
+
+class _Unavailable extends StatelessWidget {
+  final String message;
+
+  const _Unavailable({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.s5),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const IconTile(AppIcons.lock, size: 64),
+          const SizedBox(height: AppSpace.s4),
+          Text(message, textAlign: TextAlign.center, style: AppText.heading),
+          const SizedBox(height: AppSpace.s4),
+          AppButton(
+              label: 'Ver minha trilha',
+              onPressed: () => context.go(AppRoutes.learning)),
+        ]),
+      ),
+    );
+  }
 }

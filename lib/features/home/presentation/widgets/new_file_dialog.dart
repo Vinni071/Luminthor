@@ -26,7 +26,8 @@ class _NewFileDialogState extends State<NewFileDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Uma nova ideia'),
+      scrollable: true,
+      title: const Text('Novo arquivo'),
       content: SizedBox(
         width: 360,
         child: Form(
@@ -37,7 +38,6 @@ class _NewFileDialogState extends State<NewFileDialog> {
             children: [
               const Text(
                 'Dê um nome ao seu arquivo. O código será salvo automaticamente no Luminthor.',
-                style: TextStyle(fontSize: 14, height: 1.5),
               ),
               const SizedBox(height: 22),
               TextFormField(
@@ -48,7 +48,6 @@ class _NewFileDialogState extends State<NewFileDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Nome do arquivo',
                   suffixText: '.lumi',
-                  border: OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final name = value?.trim() ?? '';

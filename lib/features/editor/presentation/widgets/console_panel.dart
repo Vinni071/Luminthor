@@ -1,14 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:luminthor/app/theme/app_theme.dart';
-import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/app/theme/app_icons.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
+import 'package:luminthor/features/editor/domain/compile_error_details.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
+import 'package:luminthor/shared/widgets/app_surfaces.dart';
 import 'package:luminthor/src/rust/errors.dart';
 
+enum _ConsoleView { output, diagnostics }
+
+/// Sheet under the code with the program's output and its errors.
 class ConsolePanel extends ConsumerStatefulWidget {
   final double contentHeight;
 
-  const ConsolePanel({super.key, this.contentHeight = 200});
+  /// False when the keyboard leaves room only for the program's input.
+  final bool showHeader;
+
+  const ConsolePanel(
+      {super.key, this.contentHeight = 200, this.showHeader = true});
 
   @override
   ConsumerState<ConsolePanel> createState() => _ConsolePanelState();
@@ -16,39 +26,23 @@ class ConsolePanel extends ConsumerStatefulWidget {
 
 class _ConsolePanelState extends ConsumerState<ConsolePanel>
     with SingleTickerProviderStateMixin {
-  bool _isExpanded = true;
-  int _activeTab = 0; // 0 = Output (Stdout), 1 = Diagnostics (Errors)
-  late AnimationController _expandController;
-  late Animation<double> _expandAnimation;
+  _ConsoleView _view = _ConsoleView.output;
+  late final AnimationController _expandController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 250),
+    value: 1,
+  );
+  late final Animation<double> _expandAnimation =
+      CurvedAnimation(parent: _expandController, curve: Curves.easeOutCubic);
 
   @override
   void initState() {
     super.initState();
-
-    _expandController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 250),
-      value: _isExpanded ? 1.0 : 0.0,
-    );
-    _expandAnimation = CurvedAnimation(
-      parent: _expandController,
-      curve: Curves.easeOutCubic,
-    );
-
-    ref.listenManual(editorProvider, (previous, next) {
-      final result = next.compileResult;
-      if (result == null ||
-          identical(previous?.compileResult, next.compileResult)) {
-        return;
-      }
-
-      if (!mounted) return;
-
-      setState(() {
-        _isExpanded = true;
-        _activeTab = result.errors.isNotEmpty ? 1 : 0;
-      });
-      _expandController.forward();
+    ref.listenManual(editorProvider.select((s) => s.compileResult), (_, next) {
+      if (next == null || !mounted) return;
+      _show(next.errors.isNotEmpty
+          ? _ConsoleView.diagnostics
+          : _ConsoleView.output);
     });
   }
 
@@ -58,507 +52,338 @@ class _ConsolePanelState extends ConsumerState<ConsolePanel>
     super.dispose();
   }
 
-  void _toggleExpand() {
-    setState(() => _isExpanded = !_isExpanded);
-    if (_isExpanded) {
-      _expandController.forward();
-    } else {
-      _expandController.reverse();
-    }
+  bool get _expanded =>
+      _expandController.isCompleted ||
+      _expandController.status == AnimationStatus.forward;
+
+  void _setExpanded(bool expanded) {
+    expanded ? _expandController.forward() : _expandController.reverse();
+    setState(() {});
   }
 
-  Widget _buildErrorCard(
-      BuildContext context, CompileError error, String source) {
-    String typeLabel = '';
-    Color typeColor = context.editorColors.error;
-    String message = '';
-    String? suggestion;
-    List<String> expected = [];
-    List<String> callStack = [];
-    int line = 0;
-    int col = 0;
-
-    // Pattern match compile error fields
-    if (error is CompileError_LexerError) {
-      typeLabel = 'Erro Léxico';
-      message = error.message;
-      if (error.span != null) {
-        line = error.span!.line;
-        col = error.span!.column;
-      }
-    } else if (error is CompileError_ParserError) {
-      typeLabel = 'Erro de Sintaxe';
-      message = error.message;
-      expected = error.expected;
-      if (error.span != null) {
-        line = error.span!.line;
-        col = error.span!.column;
-      }
-    } else if (error is CompileError_SemanticError) {
-      typeLabel = 'Erro Semântico';
-      typeColor = context.editorColors.warning;
-      message = error.message;
-      suggestion = error.suggestion;
-      if (error.span != null) {
-        line = error.span!.line;
-        col = error.span!.column;
-      }
-    } else if (error is CompileError_RuntimeError) {
-      typeLabel = 'Erro de Execução';
-      message = error.message;
-      callStack = error.callStack;
-      if (error.span != null) {
-        line = error.span!.line;
-        col = error.span!.column;
-      }
-    }
-
-    // Attempt to extract the erroneous line from the source code for visualization
-    String? lineSnippet;
-    if (line > 0) {
-      final lines = source.split('\n');
-      if (line - 1 < lines.length) {
-        lineSnippet = lines[line - 1];
-      }
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: context.editorColors.consoleCard,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: typeColor.withValues(alpha: 0.18),
-          width: 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header: Type & Coordinates
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: typeColor.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(color: typeColor.withValues(alpha: 0.30)),
-                ),
-                child: Text(
-                  typeLabel,
-                  style: TextStyle(
-                    color: typeColor,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-              if (line > 0)
-                Text(
-                  'Linha $line, Coluna $col',
-                  style: TextStyle(
-                    color: context.editorColors.muted,
-                    fontSize: 10,
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Message
-          Text(
-            message,
-            style: TextStyle(
-              color: context.editorColors.text,
-              fontWeight: FontWeight.w600,
-              fontSize: 12,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Erroneous Code Snippet & Gutter Visualizer
-          if (lineSnippet != null) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: context.editorColors.console,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: context.editorColors.divider),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    lineSnippet,
-                    style: AppTheme.editorTextStyle.copyWith(
-                        color: context.editorColors.icon, fontSize: 12),
-                  ),
-                  // Draw carets under the column index
-                  Text(
-                    '${' ' * (col > 0 ? col - 1 : 0)}^',
-                    style: AppTheme.editorTextStyle.copyWith(
-                      color: typeColor,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
-
-          // parser expectation
-          if (expected.isNotEmpty) ...[
-            Text(
-              'Esperado: ${expected.join(", ")}',
-              style: TextStyle(
-                color: context.editorColors.secondary,
-                fontSize: 10,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-
-          // semantic/typo suggestion
-          if (suggestion != null) ...[
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                Icon(Icons.lightbulb_outline,
-                    color: context.editorColors.warning, size: 14),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Dica: $suggestion',
-                    style: TextStyle(
-                      color: context.editorColors.warning,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-
-          // runtime callstack
-          if (callStack.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Pilha de Chamadas (Rastreamento):',
-              style: TextStyle(
-                color: context.editorColors.muted,
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            ...callStack.map((frame) => Padding(
-                  padding: const EdgeInsets.only(left: 12, bottom: 2),
-                  child: Text(
-                    '↳ em $frame',
-                    style: TextStyle(
-                      color: context.editorColors.subtle,
-                      fontFamily: 'monospace',
-                      fontSize: 10,
-                    ),
-                  ),
-                )),
-          ],
-        ],
-      ),
-    );
+  void _show(_ConsoleView view) {
+    _view = view;
+    _setExpanded(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     final state = ref.watch(editorProvider);
-    final result = state.compileResult;
-
-    final hasErrors = result != null && result.errors.isNotEmpty;
-    final outputText = state.visibleOutput;
-
+    final errors = state.compileResult?.errors ?? const <CompileError>[];
     return Container(
       decoration: BoxDecoration(
-        color: context.editorColors.console,
-        border: Border(
-          top: BorderSide(color: context.editorColors.divider, width: 1),
-        ),
+        color: t.bg,
+        borderRadius: widget.showHeader
+            ? const BorderRadius.vertical(top: Radius.circular(AppRadius.lg))
+            : null,
+        border: widget.showHeader ? Border.all(color: t.line) : null,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // ── Console Header ──
-          GestureDetector(
-            onTap: _toggleExpand,
-            child: Container(
-              height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: context.editorColors.consoleHeader,
-              ),
-              child: Row(
-                children: [
-                  // Tabs section
-                  Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          // Output Tab Button
-                          _ConsoleTabButton(
-                            icon: Icons.terminal,
-                            label: 'Saída',
-                            isActive: _activeTab == 0,
-                            activeColor: context.editorColors.success,
-                            onTap: () {
-                              setState(() {
-                                _activeTab = 0;
-                                _isExpanded = true;
-                              });
-                              _expandController.forward();
-                            },
-                          ),
-                          const SizedBox(width: 6),
-
-                          // Diagnostics Tab Button
-                          _ConsoleTabButton(
-                            icon: Icons.bug_report,
-                            label: 'Diagnósticos',
-                            isActive: _activeTab == 1,
-                            activeColor: hasErrors
-                                ? context.editorColors.error
-                                : context.editorColors.secondary,
-                            badge: hasErrors ? result.errors.length : null,
-                            onTap: () {
-                              setState(() {
-                                _activeTab = 1;
-                                _isExpanded = true;
-                              });
-                              _expandController.forward();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Expand/collapse chevron
-                  AnimatedRotation(
-                    turns: _isExpanded ? 0.0 : 0.5,
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOutCubic,
-                    child: Icon(
-                      Icons.keyboard_arrow_down,
-                      color: context.editorColors.subtle,
-                      size: 18,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Console Content ──
+          if (widget.showHeader) _header(t, state, errors),
           SizeTransition(
             sizeFactor: _expandAnimation,
             alignment: AlignmentDirectional.topStart,
-            child: Container(
+            child: SizedBox(
               height: widget.contentHeight,
               width: double.infinity,
-              color: context.editorColors.console,
-              child: _activeTab == 0
-                  ? _buildOutputTab(
-                      outputText,
-                      hasErrors,
-                      awaitingInput: state.isAwaitingInput,
-                    )
-                  : _buildDiagnosticsTab(result?.errors ?? [], state.source),
+              child: switch (_view) {
+                _ConsoleView.output => _output(state, errors.isNotEmpty),
+                _ConsoleView.diagnostics => _diagnostics(errors, state.source),
+              },
             ),
           ),
+          SizedBox(height: MediaQuery.paddingOf(context).bottom),
         ],
       ),
     );
   }
 
-  Widget _buildOutputTab(
-    String output,
-    bool hasErrors, {
-    required bool awaitingInput,
-  }) {
-    if (awaitingInput) {
-      return Column(
-        children: [
-          Expanded(child: _ConsoleOutput(output: output, followEnd: true)),
-          _ConsoleInputField(
-            onSubmit: ref.read(editorProvider.notifier).submitInput,
+  Widget _header(AppTokens t, CompilerState state, List<CompileError> errors) {
+    final dense = MediaQuery.sizeOf(context).width < 360;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _setExpanded(!_expanded),
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity != 0) _setExpanded(velocity < 0);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(0, 8, 0, 4),
+        child: Column(children: [
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+                color: t.lineStrong,
+                borderRadius: BorderRadius.circular(AppRadius.pill)),
           ),
-        ],
-      );
-    }
-
-    if (output.isEmpty) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                hasErrors ? Icons.error_outline : Icons.terminal,
-                color: context.editorColors.subtle,
-                size: 32,
+          const SizedBox(height: 4),
+          Row(children: [
+            const SizedBox(width: 8),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(children: [
+                  _ConsoleTab(
+                      icon: AppIcons.terminal,
+                      label: 'Saída',
+                      selected: _view == _ConsoleView.output,
+                      dense: dense,
+                      onTap: () => _show(_ConsoleView.output)),
+                  _ConsoleTab(
+                      icon: AppIcons.bug,
+                      label: 'Diagnósticos',
+                      selected: _view == _ConsoleView.diagnostics,
+                      dense: dense,
+                      onTap: () => _show(_ConsoleView.diagnostics)),
+                ]),
               ),
-              const SizedBox(height: 10),
-              Text(
-                hasErrors
-                    ? 'Erro de compilação. Nenhuma saída produzida.'
-                    : 'Nenhuma saída gerada.\nClique em "Execute" para rodar o código.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: context.editorColors.muted,
-                  fontSize: 12,
-                  height: 1.5,
-                ),
+            ),
+            const SizedBox(width: 8),
+            if (errors.isNotEmpty)
+              AppBadge(errors.length == 1 ? '1 erro' : '${errors.length} erros',
+                  icon: AppIcons.triangleAlert, tone: BadgeTone.danger)
+            else if (state.compileResult?.success ?? false)
+              const AppBadge('Sucesso',
+                  icon: AppIcons.check, tone: BadgeTone.success),
+            IconButton(
+              tooltip: _expanded ? 'Recolher console' : 'Expandir console',
+              onPressed: () => _setExpanded(!_expanded),
+              icon: AnimatedRotation(
+                turns: _expanded ? 0 : .5,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                child: Icon(AppIcons.chevronDown, size: 18, color: t.inkMuted),
               ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return _ConsoleOutput(output: output);
+            ),
+          ]),
+        ]),
+      ),
+    );
   }
 
-  Widget _buildDiagnosticsTab(List<CompileError> errors, String source) {
-    if (errors.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.check_circle_outline,
-              color: context.editorColors.success,
-              size: 32,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Tudo limpo! Nenhum erro encontrado.',
-              style: TextStyle(
-                color: context.editorColors.success,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      );
+  Widget _output(CompilerState state, bool hasErrors) {
+    if (state.isAwaitingInput) {
+      return Column(children: [
+        Expanded(
+            child:
+                _ConsoleOutput(output: state.visibleOutput, followEnd: true)),
+        _ConsoleInputField(
+            onSubmit: ref.read(editorProvider.notifier).submitInput),
+      ]);
     }
+    if (state.visibleOutput.isNotEmpty) {
+      return _ConsoleOutput(output: state.visibleOutput);
+    }
+    return _ConsoleMessage(
+      icon: hasErrors ? AppIcons.circleAlert : AppIcons.terminal,
+      text: hasErrors
+          ? 'O código tem erros e não chegou a imprimir nada.'
+          : state.isDebugging
+              ? 'Nada foi impresso até este passo.'
+              : state.compileResult != null
+                  ? 'O programa terminou sem imprimir nada.'
+                  : 'A saída do programa aparece aqui.\nToque em Executar para rodar o código.',
+    );
+  }
 
+  Widget _diagnostics(List<CompileError> errors, String source) {
+    if (errors.isEmpty) {
+      return const _ConsoleMessage(
+          icon: AppIcons.circleCheck,
+          text: 'Tudo limpo! Nenhum erro encontrado.');
+    }
     return ListView.builder(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
       itemCount: errors.length,
-      itemBuilder: (context, index) {
-        return _buildErrorCard(context, errors[index], source);
-      },
+      itemBuilder: (context, index) =>
+          _ErrorCard(error: errors[index], source: source),
     );
   }
 }
 
-/// A pill-shaped tab button that follows the editor theme.
-class _ConsoleTabButton extends StatelessWidget {
+class _ConsoleTab extends StatelessWidget {
   final IconData icon;
   final String label;
-  final bool isActive;
-  final Color activeColor;
-  final int? badge;
+  final bool selected;
+
+  /// Drops the icon, to fit narrow phones.
+  final bool dense;
   final VoidCallback onTap;
 
-  const _ConsoleTabButton({
+  const _ConsoleTab({
     required this.icon,
     required this.label,
-    required this.isActive,
-    required this.activeColor,
-    this.badge,
+    required this.selected,
+    required this.dense,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(8),
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(
-            color: isActive
-                ? activeColor.withValues(alpha: 0.10)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isActive
-                  ? activeColor.withValues(alpha: 0.25)
-                  : Colors.transparent,
-              width: 1,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 13,
-                color: isActive ? activeColor : context.editorColors.subtle,
-              ),
-              const SizedBox(width: 5),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
-                  color: isActive
-                      ? context.editorColors.icon
-                      : context.editorColors.subtle,
-                  letterSpacing: 0,
-                ),
-              ),
-              if (badge != null) ...[
-                const SizedBox(width: 5),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: activeColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    '$badge',
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: context.editorColors.onStatus,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
+    final t = context.tokens;
+    final color = selected ? t.ink : t.inkMuted;
+    return Semantics(
+      selected: selected,
+      child: TextButton.icon(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          minimumSize: const Size(44, 44),
+          padding: EdgeInsets.symmetric(horizontal: dense ? 8 : 10),
+          textStyle: AppText.label.copyWith(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
         ),
+        icon: dense ? null : Icon(icon, size: 16),
+        label: Text(label),
+      ),
+    );
+  }
+}
+
+class _ConsoleMessage extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _ConsoleMessage({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 24, color: t.inkSubtle),
+          const SizedBox(height: 8),
+          Text(text,
+              textAlign: TextAlign.center,
+              style: AppText.caption
+                  .copyWith(fontSize: 13, height: 19 / 13, color: t.inkMuted)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// One error: where it is, the line of code and how to fix it.
+class _ErrorCard extends StatelessWidget {
+  final CompileError error;
+  final String source;
+
+  const _ErrorCard({required this.error, required this.source});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    final span = error.location;
+    final lines = source.split('\n');
+    final codeLine = span != null && span.line > 0 && span.line <= lines.length
+        ? lines[span.line - 1]
+        : null;
+    final hint = error.hint;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+          color: t.dangerSoft,
+          borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(AppIcons.triangleAlert, size: 20, color: t.danger),
+        const SizedBox(width: 10),
+        Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(error.stage,
+                    style: AppText.label
+                        .copyWith(color: t.ink, fontWeight: FontWeight.w700)),
+                if (span != null && span.line > 0)
+                  Text('Linha ${span.line}, Coluna ${span.column}',
+                      style: AppText.caption.copyWith(color: t.inkMuted)),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(error.message,
+                style: AppText.body
+                    .copyWith(fontSize: 13, height: 19 / 13, color: t.ink)),
+            if (codeLine != null && span != null) ...[
+              const SizedBox(height: 8),
+              _CodeExcerpt(line: codeLine, column: span.column),
+            ],
+            if (error.expectedTokens.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Esperado: ${error.expectedTokens.join(', ')}',
+                  style: AppText.codeSmall.copyWith(color: t.ink)),
+            ],
+            if (hint != null) ...[
+              const SizedBox(height: 8),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(AppIcons.lightbulb, size: 16, color: t.voltText),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text('Dica: $hint',
+                      style: AppText.label
+                          .copyWith(fontSize: 13, color: t.voltText)),
+                ),
+              ]),
+            ],
+            if (error.frames.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Chamadas até o erro',
+                  style: AppText.caption.copyWith(color: t.inkMuted)),
+              for (final frame in error.frames)
+                Row(children: [
+                  Icon(AppIcons.cornerDownRight, size: 14, color: t.inkMuted),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(frame,
+                        style: AppText.codeSmall.copyWith(color: t.ink)),
+                  ),
+                ]),
+            ],
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// The line with the error and a caret under its column.
+class _CodeExcerpt extends StatelessWidget {
+  final String line;
+  final int column;
+
+  const _CodeExcerpt({required this.line, required this.column});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+          color: t.surface, borderRadius: BorderRadius.circular(AppRadius.sm)),
+      // Scrolls instead of wrapping, so the caret stays under the error.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(line,
+              softWrap: false, style: AppText.codeSmall.copyWith(color: t.ink)),
+          ExcludeSemantics(
+            child: Text('${' ' * (column > 0 ? column - 1 : 0)}^',
+                softWrap: false,
+                style: AppText.codeSmall.copyWith(
+                    color: t.danger, height: 1, fontWeight: FontWeight.w700)),
+          ),
+        ]),
       ),
     );
   }
@@ -609,15 +434,13 @@ class _ConsoleOutputState extends State<_ConsoleOutput> {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       controller: _scrollController,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
       child: SizedBox(
         width: double.infinity,
         child: SelectableText(
           widget.output,
-          style: AppTheme.consoleTextStyle.copyWith(
-            color: context.editorColors.success,
-            fontSize: 12,
-          ),
+          style: AppText.code.copyWith(
+              fontSize: 13, height: 20 / 13, color: context.tokens.ink),
         ),
       ),
     );
@@ -650,44 +473,44 @@ class _ConsoleInputFieldState extends State<_ConsoleInputField> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.editorColors;
+    final t = context.tokens;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+      margin: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+      padding: const EdgeInsets.only(left: 12),
       decoration: BoxDecoration(
-        color: colors.consoleCard,
-        border: Border(top: BorderSide(color: colors.divider)),
+        color: t.surface2,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: t.lineStrong),
       ),
-      child: Row(
-        children: [
-          Icon(Icons.keyboard_alt_outlined, size: 16, color: colors.subtle),
-          const SizedBox(width: 8),
-          Expanded(
-            child: TextField(
-              key: const ValueKey('console-input'),
-              controller: _controller,
-              autofocus: true,
-              textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _submit(),
-              style: AppTheme.consoleTextStyle.copyWith(
-                color: colors.text,
-                fontSize: 12,
-              ),
-              decoration: InputDecoration(
-                isDense: true,
-                border: InputBorder.none,
-                hintText: 'O programa está esperando uma entrada',
-                hintStyle: TextStyle(color: colors.muted, fontSize: 12),
-              ),
+      child: Row(children: [
+        Icon(AppIcons.chevronRight, size: 16, color: t.voltText),
+        const SizedBox(width: 8),
+        Expanded(
+          child: TextField(
+            key: const ValueKey('console-input'),
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.send,
+            onSubmitted: (_) => _submit(),
+            style: AppText.code.copyWith(fontSize: 13, color: t.ink),
+            decoration: InputDecoration(
+              isDense: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+              hintText: 'O programa espera uma entrada',
+              hintStyle: AppText.caption.copyWith(color: t.inkMuted),
             ),
           ),
-          IconButton(
-            tooltip: 'Enviar entrada',
-            visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.send_rounded, size: 18, color: colors.success),
-            onPressed: _submit,
-          ),
-        ],
-      ),
+        ),
+        IconButton(
+          tooltip: 'Enviar entrada',
+          icon: Icon(AppIcons.send, size: 18, color: t.voltText),
+          onPressed: _submit,
+        ),
+      ]),
     );
   }
 }

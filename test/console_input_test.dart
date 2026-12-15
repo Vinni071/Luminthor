@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
+import 'package:luminthor/features/editor/presentation/screens/editor_screen.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/console_panel.dart';
 import 'package:luminthor/src/rust/api.dart';
@@ -147,4 +148,43 @@ void main() {
     expect(field, findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  for (final (size, keyboard) in const [
+    (Size(390, 844), 320.0),
+    (Size(320, 568), 280.0),
+    (Size(640, 320), 230.0),
+  ]) {
+    testWidgets('The input stays above the keyboard at $size', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(overrides: [
+        sourceCompilerProvider
+            .overrideWithValue((source, input) async => multiply(input)),
+      ]);
+      addTearDown(container.dispose);
+      container
+          .read(editorProvider.notifier)
+          .updateSource('print(read("a: ") * read("b: "))');
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child:
+            MaterialApp(theme: AppTheme.darkTheme, home: const EditorScreen()),
+      ));
+      await tester.tap(find.byKey(const ValueKey('editor-execute')));
+      await tester.pumpAndSettle();
+      tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
+      await tester.pumpAndSettle();
+
+      final field = find.byKey(const ValueKey('console-input'));
+      expect(field, findsOneWidget);
+      expect(tester.getRect(field).bottom,
+          lessThanOrEqualTo(size.height - keyboard));
+      await tester.enterText(field, '6');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+      expect(find.text('a: 6\nb: '), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

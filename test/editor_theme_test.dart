@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luminthor/app/router/app_router.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/features/editor/presentation/screens/editor_screen.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/console_panel.dart';
@@ -86,7 +87,7 @@ const result = CompileResult(
 );
 
 void main() {
-  testWidgets('Editor bar switches tabs, opens settings, clears the content',
+  testWidgets('Editor tabs stay above the content and the menu opens settings',
       (tester) async {
     await pumpApp(tester, size: const Size(390, 844));
     AppRouter.router.go('/editor');
@@ -94,20 +95,21 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
 
     final tabs = tester.widget<TabBarView>(find.byType(TabBarView)).controller!;
-    final bar = find.byKey(const ValueKey('editor-dock'));
+    final bar = find.byKey(const ValueKey('editor-tabs'));
     final workspace = find.byKey(const ValueKey('editor-workspace'));
-    expect(tester.getBottomLeft(workspace).dy,
-        lessThanOrEqualTo(tester.getTopLeft(bar).dy));
+    expect(tester.getBottomLeft(bar).dy,
+        lessThanOrEqualTo(tester.getTopLeft(workspace).dy));
 
     await tester.tap(find.text('Tokens'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(tabs.index, 1);
 
-    await tester.tap(find.text('Settings'));
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Aparência'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mais opções'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Configurações'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('settings-font-size')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -115,7 +117,7 @@ void main() {
     testWidgets('Home theme reaches editor and preserves editing at $size',
         (tester) async {
       final container = await pumpApp(tester, size: size);
-      await tester.tap(find.byTooltip('Ativar tema claro'));
+      container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
       await tester.pumpAndSettle();
       final source = [
         'var x = 42;',
@@ -163,7 +165,9 @@ void main() {
       expect(scroll, greaterThan(0));
 
       for (final light in [false, true]) {
-        container.read(settingsProvider.notifier).toggleTheme();
+        container
+            .read(settingsProvider.notifier)
+            .setThemeMode(light ? ThemeMode.light : ThemeMode.dark);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 350));
         final nextField = tester.widget<TextField>(find.byType(TextField));
@@ -190,7 +194,7 @@ void main() {
       sourceCompilerProvider.overrideWithValue((_, __) async => result),
     ]);
     addTearDown(container.dispose);
-    container.read(settingsProvider.notifier).toggleTheme();
+    container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
     container.read(editorProvider.notifier).updateSource('print(42);');
     await container.read(editorProvider.notifier).runCompilation();
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -224,11 +228,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     final variable = tester.widget<Text>(find.text('x'));
     expect(contrast(variable.style!.color!, Colors.white), greaterThan(4.5));
-    expect(
-        Theme.of(tester.element(find.byType(Card).first))
-            .cardTheme
-            .color!
-            .computeLuminance(),
+    expect(tester.element(find.text('x')).tokens.surface.computeLuminance(),
         greaterThan(0.9));
     expect(find.text('42\n'), findsOneWidget);
 
@@ -251,25 +251,26 @@ void main() {
   testWidgets('Light diagnostics keep errors, source and suggestions readable',
       (tester) async {
     final container = ProviderContainer(overrides: [
-      sourceCompilerProvider.overrideWithValue((_, __) async => const CompileResult(
-            tokens: [],
-            output: '',
-            errors: [
-              CompileError.semanticError(
-                message: 'Variável não declarada: y',
-                suggestion: 'Você quis dizer x?',
-                span: Span(start: 6, end: 7, line: 1, column: 7),
-              ),
-            ],
-            memoryState: {},
-            executionTrace: [],
-            warnings: [],
-            success: false,
-            awaitingInput: false,
-          )),
+      sourceCompilerProvider
+          .overrideWithValue((_, __) async => const CompileResult(
+                tokens: [],
+                output: '',
+                errors: [
+                  CompileError.semanticError(
+                    message: 'Variável não declarada: y',
+                    suggestion: 'Você quis dizer x?',
+                    span: Span(start: 6, end: 7, line: 1, column: 7),
+                  ),
+                ],
+                memoryState: {},
+                executionTrace: [],
+                warnings: [],
+                success: false,
+                awaitingInput: false,
+              )),
     ]);
     addTearDown(container.dispose);
-    container.read(settingsProvider.notifier).toggleTheme();
+    container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
     container.read(editorProvider.notifier).updateSource('print(y);');
     await tester.pumpWidget(UncontrolledProviderScope(
         container: container, child: const ThemeTestApp()));

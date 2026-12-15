@@ -22,6 +22,7 @@ void main() {
       final settings = LocalSettingsRepository(InMemoryKeyValueStore()).load();
       expect(settings.fontSize, AppSettings.defaultFontSize);
       expect(settings.useLightTheme, isFalse);
+      expect(settings.followSystemTheme, isFalse);
     });
 
     test('clamps out-of-range font sizes so the slider cannot break', () {
@@ -61,7 +62,7 @@ void main() {
       expect(container.read(settingsProvider).themeMode, ThemeMode.light);
 
       final notifier = container.read(settingsProvider.notifier);
-      notifier.toggleTheme();
+      notifier.setThemeMode(ThemeMode.dark);
       notifier.setFontSize(30);
       await pumpEventQueue();
 
@@ -73,12 +74,27 @@ void main() {
           AppSettings.maxFontSize);
     });
 
+    test('following the system survives a restart and can be undone', () async {
+      final store = InMemoryKeyValueStore();
+      containerWith(store)
+          .read(settingsProvider.notifier)
+          .setThemeMode(ThemeMode.system);
+      await pumpEventQueue();
+
+      final restarted = containerWith(store);
+      expect(restarted.read(settingsProvider).themeMode, ThemeMode.system);
+      restarted.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
+      await pumpEventQueue();
+      expect(containerWith(store).read(settingsProvider).themeMode,
+          ThemeMode.light);
+    });
+
     test('a failed write keeps the preference applied without throwing',
         () async {
       final store = InMemoryKeyValueStore()..failWrites = true;
       final container = containerWith(store);
 
-      container.read(settingsProvider.notifier).toggleTheme();
+      container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
       await pumpEventQueue();
 
       expect(container.read(settingsProvider).themeMode, ThemeMode.light);

@@ -43,7 +43,6 @@ Future<ProviderContainer> pumpEditor(
       home: const EditorScreen(),
     ),
   ));
-  // The Execute button has a continuous pulse animation.
   await tester.pump(const Duration(seconds: 1));
   expect(find.byType(LumiKeyboardToolbar), findsNothing);
   await tester.tap(find.byType(TextField));

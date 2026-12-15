@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/lumi_completion.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_controller.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_editor.dart';
@@ -149,7 +150,7 @@ void main() {
             child: LumiCodeEditor(
               controller: controller,
               focusNode: focusNode,
-              style: AppTheme.editorTextStyle,
+              style: AppText.code,
               onChanged: changes.add,
               readOnly: readOnly,
             ),

@@ -10,14 +10,14 @@ lib/
 │   ├── app.dart              # MyApp: splash → erro de inicialização ou router
 │   ├── bootstrap/            # Inicialização do Hive e do motor Rust (FFI)
 │   ├── router/               # AppRouter + AppRoutes (rotas tipadas)
-│   └── theme/                # AppTheme, EditorPalette, cores
+│   └── theme/                # AppTokens (cores), AppText, AppIcons, AppTheme
 ├── core/
 │   ├── storage/              # KeyValueStore (contrato) + HiveKeyValueStore
 │   ├── errors/               # reportError: log técnico centralizado
 │   ├── compiler/             # Localização da biblioteca nativa do motor
 │   ├── branding/             # Logo e assets da marca
 │   └── utils/                # Utilitários puros (ex.: datas relativas)
-├── shared/widgets/           # Widgets reutilizáveis entre features (PressScale)
+├── shared/widgets/           # Componentes do design system (botões, cartões, vidro)
 ├── features/
 │   ├── workspace/            # Documentos .lumi: entidade, repositório, import/export
 │   ├── editor/               # Editor, compilação, tokens, AST e depurador
@@ -43,6 +43,27 @@ Cada feature usa apenas as camadas de que precisa:
 - Para trocar uma implementação em testes, sobrescreva o provider
   (`keyValueStoreProvider`, `sourceCompilerProvider`, `workspaceFileServiceProvider`,
   `splashPlayerFactoryProvider`).
+
+## Design system
+
+As telas seguem o design system Luminthor (`DesignLuminthor.pdf`). Os widgets leem
+as cores com `context.tokens`, os estilos de texto em `AppText` e as medidas em
+`AppSpace`/`AppRadius`; nenhuma tela declara cores próprias.
+
+- **Profundidade**: botões e cartões de ação têm um degrau sólido de 4 px que some
+  ao toque (`PressSurface`). Não há sombras difusas nem degradês.
+- **Vidro líquido**: só em superfícies que flutuam sobre conteúdo, como a barra
+  inferior (`LiquidGlassNavBar`). `LiquidGlass` refrata o fundo com
+  `shaders/liquid_glass.frag`, que depende do Impeller. Sem ele (web, por exemplo)
+  o mesmo widget recorre a desfoque e ampliação simples. Superfícies pequenas usam
+  `GlassSurfacePainter`, que só desenha a aparência.
+- **Ícones**: `AppIcons` é gerado, com a fonte `LuminthorIcons.ttf`, por
+  `tool/build_icon_font.py`. Para incluir um ícone, edite o script e rode-o de novo.
+- **Acessibilidade**: animações respeitam a opção de reduzir movimento do sistema,
+  alvos de toque têm ao menos 44 px e as telas são testadas com texto em 200%.
+
+`flutter test` usa o Skia e, portanto, o vidro simplificado. Para renderizar a
+refração em um teste, rode `flutter test --enable-impeller`.
 
 ## Persistência
 

@@ -7,6 +7,7 @@ class LocalSettingsRepository implements SettingsRepository {
   // Storage keys are part of the persisted format; do not rename.
   static const fontSizeKey = 'editor_font_size';
   static const lightThemeKey = 'editor_light_theme';
+  static const systemThemeKey = 'editor_system_theme';
 
   final KeyValueStore _store;
 
@@ -15,12 +16,12 @@ class LocalSettingsRepository implements SettingsRepository {
   @override
   AppSettings load() {
     final fontSize = _store.read(fontSizeKey);
-    final lightTheme = _store.read(lightThemeKey);
     return AppSettings(
       fontSize: fontSize is num
           ? AppSettings.normalizeFontSize(fontSize.toDouble())
           : AppSettings.defaultFontSize,
-      useLightTheme: lightTheme is bool && lightTheme,
+      useLightTheme: _store.read(lightThemeKey) == true,
+      followSystemTheme: _store.read(systemThemeKey) == true,
     );
   }
 
@@ -29,8 +30,11 @@ class LocalSettingsRepository implements SettingsRepository {
       _store.write(fontSizeKey, fontSize);
 
   @override
-  Future<void> saveUseLightTheme(bool useLightTheme) =>
-      _store.write(lightThemeKey, useLightTheme);
+  Future<void> saveTheme(
+      {required bool useLightTheme, required bool followSystemTheme}) async {
+    await _store.write(lightThemeKey, useLightTheme);
+    await _store.write(systemThemeKey, followSystemTheme);
+  }
 }
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(

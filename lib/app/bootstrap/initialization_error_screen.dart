@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:luminthor/app/theme/app_icons.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
 
 /// Shown instead of the router when storage or the Rust engine failed to load.
 class InitializationErrorScreen extends StatelessWidget {
@@ -6,46 +9,46 @@ class InitializationErrorScreen extends StatelessWidget {
 
   const InitializationErrorScreen({super.key, required this.error});
 
-  static const _background = Color(0xFF0B0F19);
-  static const _surface = Color(0xFF1E293B);
-  static const _danger = Color(0xFFEF4444);
-  static const _body = Color(0xFFE2E8F0);
-
   @override
   Widget build(BuildContext context) {
+    final t = context.tokens;
     return Scaffold(
-      backgroundColor: _background,
-      body: Center(
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 500, maxHeight: 400),
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: _surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _danger, width: 1.5),
-          ),
+      body: SafeArea(
+        child: Center(
           child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.error_outline, color: _danger, size: 48),
-                const SizedBox(height: 16),
-                const Text(
-                  'Falha na Inicializacao',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+            padding: const EdgeInsets.all(AppSpace.s5),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                      color: t.dangerSoft,
+                      borderRadius: BorderRadius.circular(AppRadius.lg)),
+                  child:
+                      Icon(AppIcons.triangleAlert, color: t.danger, size: 30),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.s4),
+                const Text('Não foi possível iniciar o Luminthor',
+                    textAlign: TextAlign.center, style: AppText.title),
+                const SizedBox(height: AppSpace.s2),
                 Text(
-                  error,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: _body, fontSize: 14),
+                    'Feche o app e abra de novo. Seus arquivos continuam salvos.',
+                    textAlign: TextAlign.center,
+                    style: AppText.body.copyWith(color: t.inkMuted)),
+                const SizedBox(height: AppSpace.s5),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpace.s4),
+                  decoration: BoxDecoration(
+                      color: t.surface,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(color: t.line)),
+                  child: SelectableText(error,
+                      style: AppText.codeSmall.copyWith(color: t.ink)),
                 ),
-              ],
+              ]),
             ),
           ),
         ),

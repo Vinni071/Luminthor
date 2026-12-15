@@ -91,7 +91,11 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final container = ProviderContainer();
         addTearDown(container.dispose);
-        if (!dark) container.read(settingsProvider.notifier).toggleTheme();
+        if (!dark) {
+          container
+              .read(settingsProvider.notifier)
+              .setThemeMode(ThemeMode.light);
+        }
         AppRouter.router.go('/');
         await tester.pumpWidget(UncontrolledProviderScope(
             container: container,
