@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/lumi_completion.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 
 class LumiCompletionPopup extends StatefulWidget {
   /// Tall enough to be a comfortable touch target.
@@ -61,54 +62,58 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
       child: ExcludeFocus(
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.5,
-          child: Material(
-            color: t.surface2,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-              side: BorderSide(color: t.lineStrong),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: EdgeInsets.zero,
-              itemExtent: LumiCompletionPopup.itemExtent,
-              itemCount: widget.items.length,
-              itemBuilder: (context, index) {
-                final item = widget.items[index];
-                return InkWell(
-                  key: ValueKey('lumi-completion-${item.label}'),
-                  onTap: () => widget.onSelected(item),
-                  child: Container(
-                    color: index == widget.selectedIndex ? t.voltSoft : null,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.code.copyWith(
-                                fontSize: 13,
-                                color: t.ink,
-                                fontWeight: FontWeight.w500),
+          child: LiquidGlass(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            lens: GlassLens.panel,
+            fill: t.glassPanel,
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: EdgeInsets.zero,
+                itemExtent: LumiCompletionPopup.itemExtent,
+                itemCount: widget.items.length,
+                itemBuilder: (context, index) {
+                  final item = widget.items[index];
+                  return InkWell(
+                    key: ValueKey('lumi-completion-${item.label}'),
+                    onTap: () => widget.onSelected(item),
+                    child: Container(
+                      decoration: BoxDecoration(
+                          color:
+                              index == widget.selectedIndex ? t.voltSoft : null,
+                          borderRadius: BorderRadius.circular(10)),
+                      margin: const EdgeInsets.all(4),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item.label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.code.copyWith(
+                                  fontSize: 13,
+                                  color: t.ink,
+                                  fontWeight: FontWeight.w500),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            item.detail,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppText.caption
-                                .copyWith(fontSize: 11, color: t.inkMuted),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              item.detail,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppText.caption
+                                  .copyWith(fontSize: 11, color: t.inkMuted),
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),

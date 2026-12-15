@@ -35,6 +35,9 @@ class GlassLens {
   /// Bars and headers: frosted enough to keep their labels readable.
   static const bar = GlassLens();
 
+  /// Sheets with text to read: what is behind turns into soft shapes.
+  static const panel = GlassLens(edge: 22, bend: 24, blur: 8, saturation: 1.4);
+
   /// The lens dragged over the navigation bar: clear, so the icons under it
   /// stay sharp while they are magnified.
   static const loupe = GlassLens(
@@ -86,7 +89,7 @@ class LiquidGlass extends StatelessWidget {
     final t = context.tokens;
     return CustomPaint(
       painter: shadow
-          ? _GlassShadowPainter(
+          ? GlassShadowPainter(
               radius: borderRadius,
               color:
                   t.glassShadow.withValues(alpha: t.glassShadow.a * strength))
@@ -145,6 +148,15 @@ class _Backdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final route = ModalRoute.of(context);
+    // Scrolling moves whole layers without repainting them, but the lens has
+    // to know where on the screen it is.
+    final scrolls = <Listenable>[];
+    var scrollable = Scrollable.maybeOf(context);
+    while (scrollable != null) {
+      scrolls.add(scrollable.position);
+      scrollable = Scrollable.maybeOf(scrollable.context);
+    }
+    final motion = scrolls.isEmpty ? null : Listenable.merge(scrolls);
     return ListenableBuilder(
       listenable: Listenable.merge([
         _LensProgram.instance,
@@ -161,6 +173,7 @@ class _Backdrop extends StatelessWidget {
           lens: lens,
           borderRadius: borderRadius,
           devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+          motion: motion,
           child: child,
         );
       },
@@ -174,24 +187,28 @@ class _GlassBackdrop extends SingleChildRenderObjectWidget {
   final GlassLens lens;
   final BorderRadius borderRadius;
   final double devicePixelRatio;
+  final Listenable? motion;
 
   const _GlassBackdrop({
     required this.program,
     required this.lens,
     required this.borderRadius,
     required this.devicePixelRatio,
+    required this.motion,
     super.child,
   });
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderGlassBackdrop(program, lens, borderRadius, devicePixelRatio);
+      _RenderGlassBackdrop(program, lens, borderRadius, devicePixelRatio)
+        ..motion = motion;
 
   @override
   void updateRenderObject(
       BuildContext context, covariant RenderObject renderObject) {
     (renderObject as _RenderGlassBackdrop)
-        .update(program, lens, borderRadius, devicePixelRatio);
+      ..update(program, lens, borderRadius, devicePixelRatio)
+      ..motion = motion;
   }
 }
 
@@ -204,6 +221,27 @@ class _RenderGlassBackdrop extends RenderProxyBox {
   GlassLens _lens;
   BorderRadius _radius;
   double _devicePixelRatio;
+  Listenable? _motion;
+
+  /// Notifies when the glass moves on the screen without being laid out again.
+  set motion(Listenable? value) {
+    if (value == _motion) return;
+    if (attached) _motion?.removeListener(markNeedsPaint);
+    _motion = value;
+    if (attached) _motion?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _motion?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _motion?.removeListener(markNeedsPaint);
+    super.detach();
+  }
 
   void update(ui.FragmentProgram? program, GlassLens lens, BorderRadius radius,
       double devicePixelRatio) {
@@ -375,11 +413,11 @@ class GlassSurfacePainter extends CustomPainter {
 
 /// Soft drop shadow that, like a CSS box shadow, is not visible through the
 /// translucent surface itself.
-class _GlassShadowPainter extends CustomPainter {
+class GlassShadowPainter extends CustomPainter {
   final BorderRadius radius;
   final Color color;
 
-  const _GlassShadowPainter({required this.radius, required this.color});
+  const GlassShadowPainter({required this.radius, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -399,6 +437,6 @@ class _GlassShadowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GlassShadowPainter oldDelegate) =>
+  bool shouldRepaint(covariant GlassShadowPainter oldDelegate) =>
       oldDelegate.radius != radius || oldDelegate.color != color;
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luminthor/app/theme/app_icons.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
+import 'package:luminthor/shared/widgets/liquid_glass.dart';
 import 'package:luminthor/shared/widgets/liquid_glass_nav_bar.dart';
 
 const _labels = ['Início', 'Arquivos', 'Templates', 'Aprender', 'Ajustes'];
@@ -121,5 +122,65 @@ void main() {
     await tester.pumpAndSettle();
     expect(selections, [2]);
     semantics.dispose();
+  });
+
+  testWidgets('The action answers to a slow press without moving the drop',
+      (tester) async {
+    var pressed = 0;
+    final selections = <int>[];
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.darkTheme,
+      home: Scaffold(
+        bottomNavigationBar: LiquidGlassNavBar(
+          selectedIndex: 0,
+          onSelected: selections.add,
+          items: [
+            for (final label in _labels.take(4))
+              LiquidGlassNavItem(
+                  key: ValueKey(label), icon: AppIcons.house, label: label),
+          ],
+          action: GestureDetector(
+            key: const ValueKey('action'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => pressed++,
+          ),
+        ),
+      ),
+    ));
+    final action = find.byKey(const ValueKey('action'));
+    final last = tester.getRect(find.byKey(ValueKey(_labels[3])));
+    expect(last.right, lessThanOrEqualTo(tester.getRect(action).left));
+
+    // Longer than what lifts the drop from a tab.
+    final gesture = await tester.startGesture(tester.getCenter(action));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(pressed, 1);
+    expect(selections, isEmpty);
+  });
+
+  testWidgets('Glass is painted again when a scroll view carries it',
+      (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.darkTheme,
+      home: ListView(controller: controller, children: const [
+        LiquidGlass(child: SizedBox(height: 60)),
+        SizedBox(height: 2000),
+      ]),
+    ));
+    final backdrop = tester.renderObject(find
+        .descendant(
+            of: find.byType(LiquidGlass),
+            matching: find.byWidgetPredicate(
+                (widget) => widget.runtimeType.toString() == '_GlassBackdrop'))
+        .first);
+    expect(backdrop.debugNeedsPaint, isFalse);
+    controller.jumpTo(20);
+    expect(backdrop.debugNeedsPaint, isTrue);
+    await tester.pump();
+    expect(backdrop.debugNeedsPaint, isFalse);
   });
 }

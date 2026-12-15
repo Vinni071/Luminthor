@@ -286,6 +286,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('The code runs from the shortcuts, which then make way',
+      (tester) async {
+    final container = await pumpEditor(tester);
+    expect(find.byKey(const ValueKey('editor-dock')), findsNothing);
+    await tester.tap(find.byTooltip('Executar'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(container.read(editorProvider).compileResult, isNotNull);
+    expect(tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+        isFalse);
+    expect(find.byType(LumiKeyboardToolbar), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Search keyboard does not show code shortcuts', (tester) async {
     await pumpEditor(tester);
     await tester.tap(find.byTooltip('Buscar'));

@@ -31,11 +31,18 @@ class LiquidGlassNavBar extends StatefulWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
+  /// The screen's main action, at the end of the bar. It is not a tab: the drop
+  /// never lands on it.
+  final Widget? action;
+  final double actionWidth;
+
   const LiquidGlassNavBar({
     super.key,
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
+    this.action,
+    this.actionWidth = 80,
   });
 
   @override
@@ -46,6 +53,9 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
     with SingleTickerProviderStateMixin {
   static const _padding = 6.0;
   static const _pill = Size(48, 30);
+
+  /// Room around the action, smaller than the tabs' so that it stands out.
+  static const _actionMargin = 4.0;
 
   /// Distance from the top of a tab to its pill. It leaves the same room above
   /// the pill as below the label.
@@ -155,52 +165,22 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
 
   @override
   Widget build(BuildContext context) {
-    return RawGestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      gestures: {
-        TapGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
-          TapGestureRecognizer.new,
-          (recognizer) => recognizer.onTapUp = _tap,
-        ),
-        HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<
-            HorizontalDragGestureRecognizer>(
-          HorizontalDragGestureRecognizer.new,
-          (recognizer) => recognizer
-            ..onStart = ((details) => _hold(details.localPosition))
-            ..onUpdate = ((details) => _follow(details.localPosition))
-            ..onEnd = ((_) => _release())
-            ..onCancel = _cancel,
-        ),
-        // Resting a finger on the bar is enough to lift the drop.
-        LongPressGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
-          () => LongPressGestureRecognizer(
-              duration: const Duration(milliseconds: 160)),
-          (recognizer) => recognizer
-            ..onLongPressStart = ((details) => _hold(details.localPosition))
-            ..onLongPressMoveUpdate =
-                ((details) => _follow(details.localPosition))
-            ..onLongPressEnd = ((_) => _release())
-            ..onLongPressCancel = _cancel,
-        ),
-      },
-      child: MediaQuery.withClampedTextScaling(
-        maxScaleFactor: 1.3,
-        child: SizedBox(
-          height: LiquidGlassNavBar.height,
-          child: LayoutBuilder(builder: (context, constraints) {
-            _itemWidth =
-                (constraints.maxWidth - 2 * _padding) / widget.items.length;
-            return _buildBar(context);
-          }),
-        ),
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: LiquidGlassNavBar.height,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final action =
+              widget.action == null ? 0.0 : widget.actionWidth + _actionMargin;
+          _itemWidth = (constraints.maxWidth - 2 * _padding - action) /
+              widget.items.length;
+          return _buildBar(context, action);
+        }),
       ),
     );
   }
 
-  Widget _buildBar(BuildContext context) {
+  Widget _buildBar(BuildContext context, double actionExtent) {
     final t = context.tokens;
     final lift = _lift.value.clamp(0.0, 1.0);
     // Overshoot on purpose: the drop wobbles as it grows and shrinks.
@@ -225,39 +205,51 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(
-          child: LiquidGlass(
-            child: Stack(children: [
-              Positioned.fromRect(
-                rect: drop,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                      color: t.volt.withValues(alpha: 1 - lift),
-                      shape: const StadiumBorder()),
+          child: _gestures(
+            LiquidGlass(
+              child: Stack(children: [
+                Positioned.fromRect(
+                  rect: drop,
+                  child: DecoratedBox(
+                    decoration: ShapeDecoration(
+                        color: t.volt.withValues(alpha: 1 - lift),
+                        shape: const StadiumBorder()),
+                  ),
                 ),
-              ),
-              Positioned.fill(
-                left: _padding,
-                top: _padding,
-                right: _padding,
-                bottom: _padding,
-                child: Row(children: [
-                  for (var i = 0; i < widget.items.length; i++)
-                    Expanded(
-                      child: _NavTab(
-                        key: widget.items[i].key,
-                        item: widget.items[i],
-                        selected: i == widget.selectedIndex,
-                        proximity: (1 - (_position.value - i).abs() * 1.5)
-                            .clamp(0.0, 1.0),
-                        lift: lift,
-                        onActivate: () => widget.onSelected(i),
+                Positioned.fill(
+                  left: _padding,
+                  top: _padding,
+                  right: _padding + actionExtent,
+                  bottom: _padding,
+                  child: Row(children: [
+                    for (var i = 0; i < widget.items.length; i++)
+                      Expanded(
+                        child: _NavTab(
+                          key: widget.items[i].key,
+                          item: widget.items[i],
+                          selected: i == widget.selectedIndex,
+                          proximity: (1 - (_position.value - i).abs() * 1.5)
+                              .clamp(0.0, 1.0),
+                          lift: lift,
+                          onActivate: () => widget.onSelected(i),
+                        ),
                       ),
-                    ),
-                ]),
-              ),
-            ]),
+                  ]),
+                ),
+              ]),
+            ),
           ),
         ),
+        // Above the gestures, so pressing it never lifts the drop, and under
+        // the drop, which bends it when it passes by.
+        if (widget.action case final action?)
+          Positioned(
+            top: _actionMargin,
+            right: _actionMargin,
+            bottom: _actionMargin,
+            width: widget.actionWidth,
+            child: action,
+          ),
         if (lift > .01)
           Positioned.fromRect(
             rect: drop,
@@ -272,6 +264,40 @@ class _LiquidGlassNavBarState extends State<LiquidGlassNavBar>
       ],
     );
   }
+
+  Widget _gestures(Widget child) => RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        gestures: {
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+            TapGestureRecognizer.new,
+            (recognizer) => recognizer.onTapUp = _tap,
+          ),
+          HorizontalDragGestureRecognizer: GestureRecognizerFactoryWithHandlers<
+              HorizontalDragGestureRecognizer>(
+            HorizontalDragGestureRecognizer.new,
+            (recognizer) => recognizer
+              ..onStart = ((details) => _hold(details.localPosition))
+              ..onUpdate = ((details) => _follow(details.localPosition))
+              ..onEnd = ((_) => _release())
+              ..onCancel = _cancel,
+          ),
+          // Resting a finger on the bar is enough to lift the drop.
+          LongPressGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
+            () => LongPressGestureRecognizer(
+                duration: const Duration(milliseconds: 160)),
+            (recognizer) => recognizer
+              ..onLongPressStart = ((details) => _hold(details.localPosition))
+              ..onLongPressMoveUpdate =
+                  ((details) => _follow(details.localPosition))
+              ..onLongPressEnd = ((_) => _release())
+              ..onLongPressCancel = _cancel,
+          ),
+        },
+        child: child,
+      );
 }
 
 class _NavTab extends StatefulWidget {

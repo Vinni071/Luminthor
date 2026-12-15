@@ -23,19 +23,15 @@ class TokensTab extends ConsumerWidget {
             : 'Nenhum token encontrado neste código.',
       );
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      AnalysisHeader(
-          title: tokens.length == 1 ? '1 token' : '${tokens.length} tokens',
-          stage: 'Análise léxica'),
-      Expanded(
-        child: ListView.builder(
-          padding: EdgeInsets.fromLTRB(
-              16, 0, 16, 16 + MediaQuery.paddingOf(context).bottom),
-          itemCount: tokens.length,
-          itemBuilder: (context, index) => _TokenRow(token: tokens[index]),
-        ),
-      ),
-    ]);
+    return ListView.builder(
+      padding: analysisPadding(context),
+      itemCount: tokens.length + 1,
+      itemBuilder: (context, index) => index == 0
+          ? AnalysisHeader(
+              title: tokens.length == 1 ? '1 token' : '${tokens.length} tokens',
+              stage: 'Análise léxica')
+          : _TokenRow(token: tokens[index - 1]),
+    );
   }
 }
 

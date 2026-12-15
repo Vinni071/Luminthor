@@ -23,17 +23,14 @@ class AstTab extends ConsumerWidget {
             : 'O código tem erros, então a árvore não foi montada. Corrija e execute de novo.',
       );
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const AnalysisHeader(
-          title: 'Árvore de sintaxe', stage: 'Análise sintática'),
-      Expanded(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(
-              8, 0, 16, 16 + MediaQuery.paddingOf(context).bottom),
-          child: _AstNode(key: ObjectKey(ast), node: ast),
-        ),
-      ),
-    ]);
+    return SingleChildScrollView(
+      padding: analysisPadding(context),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const AnalysisHeader(
+            title: 'Árvore de sintaxe', stage: 'Análise sintática'),
+        _AstNode(key: ObjectKey(ast), node: ast),
+      ]),
+    );
   }
 }
 

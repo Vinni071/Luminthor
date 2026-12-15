@@ -3,6 +3,12 @@ import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/shared/widgets/app_surfaces.dart';
 
+/// Margins of the analysis tabs, which scroll behind the glass of the window.
+EdgeInsets analysisPadding(BuildContext context) {
+  final covered = MediaQuery.paddingOf(context);
+  return EdgeInsets.fromLTRB(14, covered.top, 14, covered.bottom + 14);
+}
+
 /// Title of a compiler stage and what it did with the code.
 class AnalysisHeader extends StatelessWidget {
   final String title;
@@ -13,7 +19,7 @@ class AnalysisHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
@@ -45,7 +51,8 @@ class AnalysisPlaceholder extends StatelessWidget {
     final action = this.action;
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpace.s5),
+        padding:
+            const EdgeInsets.all(AppSpace.s5) + MediaQuery.paddingOf(context),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Column(children: [

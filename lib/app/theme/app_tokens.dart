@@ -39,6 +39,9 @@ class AppTokens {
 
   // Liquid glass.
   final Color glassFill;
+
+  /// Denser fill for glass that carries text to read, such as the console.
+  final Color glassPanel;
   final Color glassTintVolt;
   final Color glassRing;
   final Color glassHighlight;
@@ -79,6 +82,7 @@ class AppTokens {
     required this.dangerSoft,
     required this.info,
     required this.glassFill,
+    required this.glassPanel,
     required this.glassTintVolt,
     required this.glassRing,
     required this.glassHighlight,
@@ -116,6 +120,7 @@ class AppTokens {
     dangerSoft: Color(0xFF331713),
     info: Color(0xFF7CB8FF),
     glassFill: Color(0xB8151517),
+    glassPanel: Color(0xD11B1B1F),
     glassTintVolt: Color(0x29FFD60A),
     glassRing: Color(0x26FFFFFF),
     glassHighlight: Color(0x80FFFFFF),
@@ -153,6 +158,7 @@ class AppTokens {
     dangerSoft: Color(0xFFFDE3DF),
     info: Color(0xFF1F5FB0),
     glassFill: Color(0xADFFFFFF),
+    glassPanel: Color(0xD9FAFAF7),
     glassTintVolt: Color(0x38FFD60A),
     glassRing: Color(0x1A0B0B0C),
     glassHighlight: Color(0xE6FFFFFF),
