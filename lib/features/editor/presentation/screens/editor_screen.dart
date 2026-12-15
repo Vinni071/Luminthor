@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:luminthor/app/router/app_routes.dart';
-import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/app/theme/app_icons.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
 import 'package:luminthor/core/errors/error_reporter.dart';
 import 'package:luminthor/features/editor/domain/lumi_keyboard_shortcuts.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/ast_tab.dart';
 import 'package:luminthor/features/editor/presentation/widgets/debugger_tab.dart';
-import 'package:luminthor/features/editor/presentation/widgets/editor_chrome.dart';
-import 'package:luminthor/features/editor/presentation/widgets/editor_dock.dart';
+import 'package:luminthor/features/editor/presentation/widgets/editor_app_bar.dart';
 import 'package:luminthor/features/editor/presentation/widgets/editor_sheets.dart';
 import 'package:luminthor/features/editor/presentation/widgets/editor_tab.dart';
 import 'package:luminthor/features/editor/presentation/widgets/lumi_code_controller.dart';
@@ -29,14 +29,10 @@ class EditorScreen extends ConsumerStatefulWidget {
 }
 
 class _EditorScreenState extends ConsumerState<EditorScreen>
-    with TickerProviderStateMixin {
-  late TabController _tabController;
-  late AnimationController _entranceController;
-  late Animation<double> _dockSlideAnimation;
-  late Animation<double> _topBarFadeAnimation;
-  late Animation<double> _contentFadeAnimation;
-  late LumiCodeController _codeController;
-  late FocusNode _codeFocusNode;
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+  late final LumiCodeController _codeController;
+  late final FocusNode _codeFocusNode;
   bool _exporting = false;
 
   @override
@@ -45,33 +41,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _codeController = LumiCodeController(text: ref.read(editorProvider).source);
     _codeFocusNode = FocusNode()..addListener(_refreshEditorFocus);
     _tabController =
-        TabController(length: EditorPanel.values.length, vsync: this);
-    _tabController.addListener(_refreshSelectedTab);
-
-    // Entrance animation controller
-    _entranceController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-
-    _dockSlideAnimation = Tween<double>(begin: 80, end: 0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: const Interval(0.3, 1.0, curve: Curves.easeOutCubic),
-      ),
-    );
-
-    _topBarFadeAnimation = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.0, 0.6, curve: Curves.easeOut),
-    );
-
-    _contentFadeAnimation = CurvedAnimation(
-      parent: _entranceController,
-      curve: const Interval(0.15, 0.75, curve: Curves.easeOut),
-    );
-
-    _entranceController.forward();
+        TabController(length: EditorPanel.values.length, vsync: this)
+          ..addListener(_refreshSelectedTab);
 
     // Keep the editor text in sync when the source is replaced from outside
     // the editor (opening a document or a template). Typing is a no-op here
@@ -112,7 +83,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   void dispose() {
     _tabController.removeListener(_refreshSelectedTab);
     _tabController.dispose();
-    _entranceController.dispose();
     _codeFocusNode.removeListener(_refreshEditorFocus);
     _codeFocusNode.dispose();
     _codeController.dispose();
@@ -120,47 +90,43 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
   }
 
   Future<void> _runCompilation() async {
-    final notifier = ref.read(editorProvider.notifier);
-    await notifier.runCompilation();
-
+    // The keyboard covers the console, where the result appears.
+    _codeFocusNode.unfocus();
+    await ref.read(editorProvider.notifier).runCompilation();
     if (!mounted) return;
 
     final result = ref.read(editorProvider).compileResult;
-    final isSuccessful = result != null && result.success;
-
-    if (result != null && result.awaitingInput) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'O programa está esperando uma entrada. Digite no console.',
-            style: TextStyle(color: context.editorColors.onStatus),
-          ),
-          backgroundColor: context.editorColors.secondary,
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    if (result == null) return;
+    if (result.awaitingInput) {
+      _tabController.animateTo(EditorPanel.code.index);
+      _showStatus(AppIcons.terminal,
+          'O programa está esperando uma entrada. Digite no console.');
       return;
     }
+    // The console already tells the result in the code tab.
+    if (_tabController.index == EditorPanel.code.index) return;
+    result.success
+        ? _showStatus(AppIcons.check, 'Compilação concluída com sucesso!')
+        : _showStatus(AppIcons.triangleAlert,
+            'A compilação falhou. Verifique os diagnósticos.');
+  }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          isSuccessful
-              ? 'Compilacao concluida com sucesso!'
-              : 'Compilacao falhou. Verifique o terminal de diagnosticos.',
-          style: TextStyle(color: context.editorColors.onStatus),
-        ),
-        backgroundColor: isSuccessful
-            ? context.editorColors.success
-            : context.editorColors.error,
+  void _showStatus(IconData icon, String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
         duration: const Duration(seconds: 2),
-      ),
-    );
+        content: Row(children: [
+          Icon(icon, size: 18, color: context.tokens.bg),
+          const SizedBox(width: 10),
+          Expanded(child: Text(message)),
+        ]),
+      ));
   }
 
   Future<void> _exportFile() async {
     if (_exporting) return;
-    setState(() => _exporting = true);
+    _exporting = true;
     try {
       final name =
           ref.read(workspaceProvider).activeDocument?.name ?? 'Editor.lumi';
@@ -169,21 +135,16 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
             source: ref.read(editorProvider).source,
           );
       if (mounted && exported) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Arquivo exportado com sucesso.')),
-        );
+        _showStatus(AppIcons.check, 'Arquivo exportado com sucesso.');
       }
     } catch (error, stack) {
       reportError('Falha ao exportar arquivo', error, stack);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text(
-                  'Não foi possível exportar o arquivo. Tente novamente.')),
-        );
+        _showStatus(AppIcons.triangleAlert,
+            'Não foi possível exportar o arquivo. Tente novamente.');
       }
     } finally {
-      if (mounted) setState(() => _exporting = false);
+      _exporting = false;
     }
   }
 
@@ -191,8 +152,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _codeFocusNode.unfocus();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: context.editorColors.panel,
-      barrierColor: Colors.black54,
       showDragHandle: true,
       builder: (sheetContext) => TemplatePickerSheet(
         onSelected: (template) {
@@ -216,8 +175,6 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
     _codeFocusNode.unfocus();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: context.editorColors.panel,
-      barrierColor: Colors.black54,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) =>
@@ -235,165 +192,80 @@ class _EditorScreenState extends ConsumerState<EditorScreen>
 
   @override
   Widget build(BuildContext context) {
-    // The screen only reacts to these two fields; the tabs watch the rest.
+    // The screen only reacts to these fields; the tabs watch the rest.
     final isLoading = ref.watch(editorProvider.select((s) => s.isLoading));
     final isDebugging = ref.watch(editorProvider.select((s) => s.isDebugging));
-    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final fileName =
+        ref.watch(workspaceProvider.select((w) => w.activeDocument?.name)) ??
+            'Editor.lumi';
+    final saveFailed = ref.watch(workspaceSaveFailedProvider);
     final fontSize = ref.watch(settingsProvider.select((s) => s.fontSize));
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom > 0;
     final wantsKeyboardShortcuts = keyboardVisible &&
         _codeFocusNode.hasFocus &&
         _tabController.index == EditorPanel.code.index &&
         !isDebugging;
 
     return Scaffold(
-      backgroundColor: context.editorColors.background,
-      body: LayoutBuilder(builder: (context, bodyConstraints) {
-        // Scaffold has already removed the keyboard from these constraints.
-        final compact = bodyConstraints.maxHeight < 360;
-        final verticalInset = compact ? 4.0 : 10.0;
-        return SafeArea(
-          minimum: EdgeInsets.fromLTRB(11, verticalInset, 11, verticalInset),
-          child: LayoutBuilder(builder: (context, constraints) {
-            final toolbarHeight = compact ? 48.0 : 56.0;
-            final lineHeight =
-                MediaQuery.textScalerOf(context).scale(fontSize) * 1.48;
-            // Keep two code lines visible; shortcuts yield to the editor when
-            // the keyboard or a larger font leaves too little room.
-            final showKeyboardShortcuts = wantsKeyboardShortcuts &&
-                constraints.maxHeight >=
-                    toolbarHeight + 8 + lineHeight * 2 + 12;
-            final contentBottom = showKeyboardShortcuts
-                ? toolbarHeight + 8
-                : keyboardVisible
-                    ? 0.0
-                    : compact
-                        ? 70.0
-                        : 78.0;
-            return AnimatedBuilder(
-              animation: _entranceController,
-              builder: (context, child) {
-                return Stack(
-                  children: [
-                    // Top bar with fade-in
-                    if (!(compact && keyboardVisible))
-                      Positioned(
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        child: FadeTransition(
-                          opacity: _topBarFadeAnimation,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              EditorRoundIconButton(
-                                icon: widget.fromLearning
-                                    ? Icons.arrow_back_rounded
-                                    : Icons.home_outlined,
-                                tooltip: widget.fromLearning
-                                    ? 'Voltar à aula'
-                                    : 'Voltar à Home',
-                                onPressed: _goBack,
-                              ),
-                              const SizedBox(width: 10),
-                              EditorRoundIconButton(
-                                icon: Icons.menu,
-                                tooltip: 'Modelos',
-                                onPressed: _showTemplateSheet,
-                              ),
-                              const Spacer(),
-                              EditorRoundIconButton(
-                                icon: _exporting
-                                    ? Icons.hourglass_top_rounded
-                                    : Icons.file_download_outlined,
-                                tooltip: 'Exportar arquivo',
-                                onPressed: _exportFile,
-                              ),
-                              const SizedBox(width: 10),
-                              EditorRoundIconButton(
-                                icon: Icons.search,
-                                tooltip: 'Buscar',
-                                onPressed: _showSearchSheet,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
-                    // Content with fade-in + slight scale
-                    Positioned.fill(
-                      // Removing toolbar siblings must preserve the editor's
-                      // state and its active connection to the keyboard.
-                      key: const ValueKey('editor-workspace'),
-                      top: compact ? (keyboardVisible ? 0 : 47) : 62,
-                      bottom: contentBottom,
-                      child: FadeTransition(
-                        opacity: _contentFadeAnimation,
-                        child: TabBarView(
-                          controller: _tabController,
-                          children: [
-                            EditorTab(
-                              codeController: _codeController,
-                              focusNode: _codeFocusNode,
-                              keyboardVisible: keyboardVisible,
-                            ),
-                            const EditorWorkspacePanel(
-                              fileName: 'tokens.json',
-                              child: TokensTab(),
-                            ),
-                            const EditorWorkspacePanel(
-                              fileName: 'ast.tree',
-                              child: AstTab(),
-                            ),
-                            const EditorWorkspacePanel(
-                              fileName: 'trace.log',
-                              child: DebuggerTab(),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // Bottom dock with slide-up entrance
-                    if (showKeyboardShortcuts)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: LumiKeyboardToolbar(
-                          compact: compact,
-                          onInsert: _insertShortcut,
-                          onDismiss: _codeFocusNode.unfocus,
-                        ),
-                      ),
-                    if (!keyboardVisible)
-                      Positioned(
-                        left: 7,
-                        right: 7,
-                        bottom: 0,
-                        child: Transform.translate(
-                          offset: Offset(0, _dockSlideAnimation.value),
-                          child: FadeTransition(
-                            opacity: _topBarFadeAnimation,
-                            child: EditorDock(
-                              selected:
-                                  EditorPanel.values[_tabController.index],
-                              isLoading: isLoading,
-                              onSelect: (panel) =>
-                                  _tabController.animateTo(panel.index),
-                              onExecute: isLoading ? null : _runCompilation,
-                              onSettings: () =>
-                                  context.push(AppRoutes.settings),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            );
-          }),
-        );
-      }),
+      // Each panel keeps clear of the system bar at the bottom by itself.
+      body: SafeArea(
+        bottom: false,
+        child: LayoutBuilder(builder: (context, constraints) {
+          // Scaffold has already removed the keyboard from these constraints.
+          final compact = constraints.maxHeight < 360;
+          final lineHeight =
+              MediaQuery.textScalerOf(context).scale(fontSize) * 22 / 14;
+          // Keep two code lines visible; shortcuts yield to the editor when
+          // the keyboard or a larger font leaves too little room.
+          final showKeyboardShortcuts = wantsKeyboardShortcuts &&
+              constraints.maxHeight >=
+                  LumiKeyboardToolbar.heightFor(compact: compact) +
+                      lineHeight * 2 +
+                      20;
+          return Column(children: [
+            if (!(compact && keyboardVisible)) ...[
+              EditorAppBar(
+                fileName: fileName,
+                saveFailed: saveFailed,
+                backTooltip:
+                    widget.fromLearning ? 'Voltar à aula' : 'Voltar à Home',
+                isLoading: isLoading,
+                onBack: _goBack,
+                onExecute: _runCompilation,
+                onSearch: _showSearchSheet,
+                onTemplates: _showTemplateSheet,
+                onExport: _exportFile,
+                onSettings: () => context.push(AppRoutes.settings),
+              ),
+              EditorTabs(controller: _tabController),
+            ],
+            Expanded(
+              // Hiding the bars around it must preserve the editor's state and
+              // its active connection to the keyboard.
+              key: const ValueKey('editor-workspace'),
+              child: TabBarView(
+                controller: _tabController,
+                children: [
+                  EditorTab(
+                    codeController: _codeController,
+                    focusNode: _codeFocusNode,
+                    keyboardVisible: keyboardVisible,
+                  ),
+                  const TokensTab(),
+                  const AstTab(),
+                  const DebuggerTab(),
+                ],
+              ),
+            ),
+            if (showKeyboardShortcuts)
+              LumiKeyboardToolbar(
+                compact: compact,
+                onInsert: _insertShortcut,
+                onDismiss: _codeFocusNode.unfocus,
+              ),
+          ]);
+        }),
+      ),
     );
   }
 }

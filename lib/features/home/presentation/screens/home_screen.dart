@@ -4,15 +4,22 @@ import 'package:go_router/go_router.dart';
 import 'package:luminthor/app/router/app_routes.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/home/presentation/viewmodels/home_filter.dart';
-import 'package:luminthor/features/home/presentation/widgets/home_components.dart';
+import 'package:luminthor/features/home/presentation/widgets/files_section.dart';
 import 'package:luminthor/features/home/presentation/widgets/home_guide_dialog.dart';
 import 'package:luminthor/features/home/presentation/widgets/home_navigation.dart';
-import 'package:luminthor/features/home/presentation/widgets/home_sections.dart';
+import 'package:luminthor/features/home/presentation/widgets/home_overview.dart';
+import 'package:luminthor/features/home/presentation/widgets/home_section_view.dart';
 import 'package:luminthor/features/home/presentation/widgets/new_file_dialog.dart';
-import 'package:luminthor/features/learning/presentation/screens/learning_screen.dart';
+import 'package:luminthor/features/home/presentation/widgets/templates_section.dart';
+import 'package:luminthor/features/learning/domain/entities/learning_path.dart';
+import 'package:luminthor/features/learning/presentation/viewmodels/learning_view_model.dart';
+import 'package:luminthor/features/learning/presentation/widgets/learning_view.dart';
+import 'package:luminthor/features/settings/presentation/widgets/settings_content.dart';
 import 'package:luminthor/features/templates/domain/editor_templates.dart';
 import 'package:luminthor/features/workspace/data/datasources/workspace_file_service.dart';
 import 'package:luminthor/features/workspace/presentation/viewmodels/workspace_view_model.dart';
+import 'package:luminthor/shared/widgets/app_buttons.dart';
+import 'package:luminthor/shared/widgets/app_surfaces.dart';
 
 export 'package:luminthor/features/home/presentation/viewmodels/home_filter.dart'
     show HomeSection;
@@ -27,15 +34,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
+  /// From this width on, a sidebar replaces the floating bar.
+  static const _desktopWidth = 1040.0;
+
   late HomeFilter _filter = HomeFilter(section: widget.initialSection);
   bool _opening = false;
-  final _searchController = TextEditingController();
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
 
   void _openDocument(WorkspaceDocument document) {
     ref.read(editorProvider.notifier).openDocument(document);
@@ -56,7 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _newFile() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => const HomeTheme(child: NewFileDialog()),
+      builder: (_) => const NewFileDialog(),
     );
     if (name == null || !mounted) return;
     _createAndOpen(name: ensureLumiExtension(name));
@@ -89,170 +92,92 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       source: template.code,
       origin: DocumentOrigin.template(template.title));
 
+  void _continueLearning(LumiLesson? lesson) {
+    if (lesson == null) {
+      _selectSection(HomeSection.learning);
+    } else {
+      context.push(AppRoutes.lessonLocation(lesson.id));
+    }
+  }
+
   void _showGuide() {
     showDialog<void>(
       context: context,
-      builder: (context) => const HomeTheme(child: HomeGuideDialog()),
+      builder: (context) => const HomeGuideDialog(),
     );
   }
 
-  void _selectSection(HomeSection section) {
-    setState(() {
-      _filter = _filter.selectSection(section);
-      _searchController.clear();
-    });
-  }
+  void _selectSection(HomeSection section) =>
+      setState(() => _filter = _filter.selectSection(section));
+
+  void _search(String text) => setState(() => _filter = _filter.search(text));
 
   @override
   Widget build(BuildContext context) {
-    final palette =
-        HomePalette(Theme.of(context).brightness == Brightness.dark);
-    final appTheme = Theme.of(context);
-    final learning = _filter.showsLearning;
-    return HomeTheme(
-        child: Scaffold(
-      backgroundColor: palette.background,
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(builder: (context, constraints) {
-          final desktop = constraints.maxWidth >= 1040;
-          final bottomInset = MediaQuery.paddingOf(context).bottom;
-          // The learning action bar runs to the screen edge, under the dock.
-          final edgeToEdge = learning && !desktop;
-          return SafeArea(
-              top: false,
-              left: false,
-              right: false,
-              bottom: !edgeToEdge,
-              child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (desktop)
-                      HomeSidebar(
-                          palette: palette,
-                          selected: _filter.section,
-                          onSelect: _selectSection,
-                          onShowGuide: _showGuide),
-                    Expanded(
-                        child: Column(children: [
-                      if (!learning)
-                        HomeHeader(
-                            palette: palette,
-                            desktop: desktop,
-                            section: _filter.section,
-                            searchField: _searchField(palette)),
-                      Expanded(
-                          child: Stack(fit: StackFit.expand, children: [
-                        if (learning)
-                          Theme(
-                            data: appTheme,
-                            child: LearningScreen(
-                                bottomSpace: desktop ? 0 : 88 + bottomInset),
-                          )
-                        else
-                          _content(palette, desktop),
-                        if (!desktop)
-                          Positioned(
-                            left: 22,
-                            right: 22,
-                            bottom: 16 + (edgeToEdge ? bottomInset : 0),
-                            child: Align(
-                              alignment: Alignment.bottomCenter,
-                              child: ConstrainedBox(
-                                constraints:
-                                    const BoxConstraints(maxWidth: 460),
-                                child: HomeBottomBar(
-                                    palette: palette,
-                                    selected: _filter.section,
-                                    onSelect: _selectSection),
-                              ),
-                            ),
-                          ),
-                      ])),
-                    ])),
-                  ]));
-        }),
-      ),
-    ));
-  }
-
-  Widget _searchField(HomePalette palette) => HomeSearchField(
-        palette: palette,
-        section: _filter.section,
-        controller: _searchController,
-        onChanged: (value) => setState(() => _filter = _filter.search(value)),
-      );
-
-  Widget _content(HomePalette palette, bool desktop) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      builder: (context, value, child) => Opacity(
-          opacity: value,
-          child: Transform.translate(
-              offset: Offset(0, 12 * (1 - value)), child: child)),
-      child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
-            child: ListView(
-              key: ValueKey('home-section-${_filter.section.index}'),
-              padding: EdgeInsets.fromLTRB(
-                  desktop ? 42 : 22, 28, desktop ? 42 : 22, desktop ? 28 : 112),
-              children: [
-                if (!desktop) ...[
-                  _searchField(palette),
-                  const SizedBox(height: 26)
-                ],
-                if (_filter.showsHero) ...[
-                  HomeHero(
-                      palette: palette,
-                      onNewFile: _newFile,
-                      onOpenLearning: () =>
-                          _selectSection(HomeSection.learning)),
-                  const SizedBox(height: 24),
-                  HomeQuickActions(
-                      palette: palette,
-                      opening: _opening,
-                      onNewFile: _newFile,
-                      onImportFile: _importFile,
-                      onExploreTemplates: () =>
-                          _selectSection(HomeSection.templates)),
-                  const SizedBox(height: 35),
-                ],
-                if (_filter.showsRecentFiles) ...[
-                  // Only this section depends on the documents, so only it
-                  // rebuilds when a file is saved.
-                  Consumer(
-                    builder: (context, ref, _) => RecentFilesSection(
-                        palette: palette,
-                        filter: _filter,
-                        documents: ref.watch(
-                            workspaceProvider.select((w) => w.documents)),
-                        opening: _opening,
-                        onOpen: _openDocument,
-                        onImportFile: _importFile,
-                        onNewFile: _newFile,
-                        onSeeAll: () => _selectSection(HomeSection.files)),
-                  ),
-                  const SizedBox(height: 34)
-                ],
-                if (_filter.showsTemplates)
-                  TemplatesSection(
-                      palette: palette,
-                      filter: _filter,
-                      onUse: _useTemplate,
-                      onSelectCategory: (category) => setState(
-                          () => _filter = _filter.selectCategory(category)),
-                      onExplore: () => _selectSection(HomeSection.templates)),
-                const SizedBox(height: 30),
-                HomeFooter(palette: palette, onShowGuide: _showGuide),
-              ],
-            ),
-          )),
+    final desktop = MediaQuery.sizeOf(context).width >= _desktopWidth;
+    final content = _content(desktop);
+    return Scaffold(
+      // Content scrolls under the glass bar. The scaffold reports the bar's
+      // height as bottom padding, which the sections add to their own.
+      extendBody: true,
+      bottomNavigationBar: desktop
+          ? null
+          : HomeBottomBar(selected: _filter.section, onSelect: _selectSection),
+      floatingActionButton: _filter.section == HomeSection.files
+          ? AppFab(tooltip: 'Novo arquivo', onPressed: _newFile)
+          : null,
+      body: desktop
+          ? Row(children: [
+              HomeSidebar(
+                  selected: _filter.section,
+                  onSelect: _selectSection,
+                  onShowGuide: _showGuide),
+              Expanded(child: content),
+            ])
+          : content,
     );
   }
+
+  Widget _content(bool desktop) => switch (_filter.section) {
+        // Only these sections depend on the documents, so only they rebuild
+        // when a file is saved.
+        HomeSection.home => Consumer(
+            builder: (context, ref, _) => HomeOverview(
+              documents:
+                  ref.watch(workspaceProvider.select((w) => w.documents)),
+              progress: ref.watch(learningProvider),
+              opening: _opening,
+              desktop: desktop,
+              onNewFile: _newFile,
+              onImportFile: _importFile,
+              onOpen: _openDocument,
+              onSelect: _selectSection,
+              onContinueLearning: _continueLearning,
+              onShowGuide: _showGuide,
+            ),
+          ),
+        HomeSection.files => Consumer(
+            builder: (context, ref, _) => FilesSection(
+              filter: _filter,
+              documents:
+                  ref.watch(workspaceProvider.select((w) => w.documents)),
+              opening: _opening,
+              onSearch: _search,
+              onOpen: _openDocument,
+              onImportFile: _importFile,
+            ),
+          ),
+        HomeSection.templates => TemplatesSection(
+            filter: _filter,
+            onSearch: _search,
+            onSelectCategory: (category) =>
+                setState(() => _filter = _filter.selectCategory(category)),
+            onUse: _useTemplate,
+          ),
+        HomeSection.learning => const LearningView(),
+        HomeSection.settings => const HomeSectionView(
+            key: ValueKey('home-section-4'),
+            children: [ScreenTitle('Configurações'), SettingsContent()],
+          ),
+      };
 }

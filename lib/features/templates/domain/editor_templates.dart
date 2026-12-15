@@ -5,17 +5,25 @@ class CodeTemplate {
   final String category;
   final String fileName;
 
-  /// Short excerpt shown on the template card.
-  final String preview;
-
   const CodeTemplate({
     required this.title,
     required this.description,
     required this.code,
     required this.category,
     required this.fileName,
-    required this.preview,
   });
+
+  int get lineCount => '\n'.allMatches(code.trimRight()).length + 1;
+
+  /// First statements of [code], without its opening comment.
+  String get snippet {
+    final lines = code.trimRight().split('\n');
+    final start = lines.indexWhere((line) => !line.trim().startsWith('//'));
+    return lines.skip(start < 0 ? 0 : start).take(snippetLines).join('\n');
+  }
+
+  /// As many lines as a template card can show.
+  static const snippetLines = 6;
 }
 
 class EditorTemplates {
@@ -32,6 +40,9 @@ class EditorTemplates {
     'Depuração',
   ];
 
+  /// Shown larger at the top of the library.
+  static CodeTemplate get featured => templates[2];
+
   static const List<CodeTemplate> templates = [
     CodeTemplate(
       title: 'Olá, variáveis',
@@ -39,7 +50,6 @@ class EditorTemplates {
           'Dê o primeiro passo com variáveis, operações e saída de dados.',
       category: 'Fundamentos',
       fileName: 'ola-variaveis.lumi',
-      preview: 'var ideia = 15;\nconst passo = 27;\nprint(ideia + passo);',
       code: r'''// Seu primeiro programa em Lumi.
 var x = 15;
 const y = 27;
@@ -53,7 +63,6 @@ print(soma);
       description: 'Crie caminhos diferentes usando condições e comparações.',
       category: 'Controle de fluxo',
       fileName: 'condicionais.lumi',
-      preview: 'if nota >= 70 {\n  print("Muito bem!");\n}',
       code: r'''// Escolha um caminho de acordo com a nota.
 var nota = 85;
 
@@ -73,7 +82,6 @@ if nota >= 90 {
       description: 'Acompanhe as variáveis a cada volta de um laço while.',
       category: 'Controle de fluxo',
       fileName: 'fatorial.lumi',
-      preview: 'while n > 1 {\n  resultado = resultado * n;\n}',
       code: r'''// Calcule o fatorial de 5.
 var n = 5;
 var resultado = 1;
@@ -91,7 +99,6 @@ print(resultado);
       description: 'Reutilize seu código e explore o escopo de cada variável.',
       category: 'Funções',
       fileName: 'funcoes.lumi',
-      preview: 'fn escalar(numero) {\n  return numero * fator;\n}',
       code: r'''// Funções têm seu próprio escopo.
 var fator = 2;
 
@@ -111,8 +118,6 @@ print(escalado);
           'Guarde vários valores em um vetor e monte tabelas com matrizes.',
       category: 'Fundamentos',
       fileName: 'vetores-matrizes.lumi',
-      preview:
-          'var notas = [7.5, 9.0, 6.0];\nnotas[2] = 8.0;\nprint(len(notas));',
       code:
           r'''// Vetores guardam vários valores; matrizes são vetores de vetores.
 var notas = [7.5, 9.0, 6.0];
@@ -143,8 +148,6 @@ print("Centro: " + tabela[1][1]);
           'Descubra como o analisador sugere correções para seu código.',
       category: 'Depuração',
       fileName: 'diagnosticos.lumi',
-      preview:
-          'var minhaVariavel = 100;\nprint(minhaVarivel);\n// Encontre o erro ↑',
       code: r'''// Um erro intencional para explorar os diagnósticos.
 var minhaVariavel = 100;
 
@@ -158,7 +161,6 @@ print(minhaVarivel);
           'Entenda por que uma variável pertence ao bloco em que nasceu.',
       category: 'Depuração',
       fileName: 'escopos.lumi',
-      preview: 'if true {\n  var mensagem = "Olá!";\n}',
       code: r'''// Uma variável criada no bloco fica dentro dele.
 if true {
   var mensagem = "Dentro do bloco";

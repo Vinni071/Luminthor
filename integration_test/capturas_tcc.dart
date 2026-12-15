@@ -6,13 +6,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:luminthor/main.dart' as app;
-import 'package:luminthor/shared/widgets/press_scale.dart';
+import 'package:luminthor/shared/widgets/app_buttons.dart';
 
 /// Gera as capturas referenciadas em trabalho.tex.
 ///
-/// Rode com um diretório de dados isolado para não alterar os arquivos do
-/// aplicativo já instalado:
-/// XDG_DATA_HOME=/tmp/luminthor-capturas flutter test integration_test/capturas_tcc.dart -d linux
+/// O app guarda os dados na pasta de documentos, então rode com uma pasta
+/// isolada para não alterar os arquivos do aplicativo já instalado:
+/// mkdir -p /tmp/luminthor-capturas
+/// echo 'XDG_DOCUMENTS_DIR="/tmp/luminthor-capturas"' > /tmp/luminthor-capturas/user-dirs.dirs
+/// XDG_CONFIG_HOME=/tmp/luminthor-capturas flutter test integration_test/capturas_tcc.dart -d linux
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -40,16 +42,12 @@ void main() {
     await _frames(tester, 6);
     await _shot(tester, 'captura-home');
 
-    if (find.text('Trilha Lumi').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Trilha Lumi'));
-    } else {
-      await tester.tap(find.text('Aprender'));
-    }
-    await _until(tester, () => find.text('Olá, Lumi!').evaluate().isNotEmpty);
+    await tester.tap(find.byKey(const ValueKey('home-nav-3')));
+    await _until(tester, () => find.byKey(const ValueKey('continue-learning')).evaluate().isNotEmpty);
     await _frames(tester, 12);
     await _shot(tester, 'captura-trilha');
 
-    await tester.tap(find.text('Olá, Lumi!'));
+    await tester.tap(find.byKey(const ValueKey('continue-learning')));
     await _until(tester, () => find.text('Veja em Lumi').evaluate().isNotEmpty);
     await _frames(tester, 8);
     await tester.drag(
@@ -85,11 +83,11 @@ void main() {
     await _shot(tester, 'captura-execucao');
 
     await _replaceAndRun(tester, 'var x = 0;\nx = 3 + 5 * 2;');
-    await _until(tester, () => find.textContaining('Nenhuma saída').evaluate().isNotEmpty || find.textContaining('13').evaluate().isNotEmpty);
+    await _until(tester, () => find.textContaining('sem imprimir nada').evaluate().isNotEmpty || find.textContaining('13').evaluate().isNotEmpty);
     await _dismissStatus(tester);
     await tester.tap(find.text('Tokens'));
     await _frames(tester, 14);
-    await tester.drag(find.text('Literal(integer)').first, const Offset(0, -300));
+    await tester.drag(find.textContaining('Literal(integer)', findRichText: true).first, const Offset(0, -300));
     await _frames(tester, 6);
     await _shot(tester, 'captura-tokens');
 
@@ -110,7 +108,7 @@ void main() {
     await tester.tap(find.text('Iniciar Depuração Passo a Passo'));
     await _frames(tester, 8);
     for (var step = 0; step < 12; step++) {
-      if (find.text('CHAMADA DE FUNÇÃO').evaluate().isNotEmpty) break;
+      if (find.text('Chamada de função').evaluate().isNotEmpty) break;
       final forward = find.byTooltip('Avançar um passo');
       if (forward.evaluate().isEmpty) break;
       await tester.tap(forward);
@@ -136,7 +134,7 @@ void main() {
 }
 
 bool _homeVisible() =>
-    find.textContaining('Seu próximo código').evaluate().isNotEmpty ||
+    find.text('O que vamos programar hoje?').evaluate().isNotEmpty ||
     find.text('Novo arquivo').evaluate().isNotEmpty;
 
 Future<void> _frames(WidgetTester tester, int count) async {
@@ -184,32 +182,20 @@ Future<void> _newFile(WidgetTester tester, String name, String source) async {
 
 Future<void> _openEditor(WidgetTester tester, String name, String source) async {
   await tester.tap(find.byTooltip('Voltar à trilha'));
-  await _until(tester, () => find.text('Olá, Lumi!').evaluate().isNotEmpty || _homeVisible());
-  if (!_homeVisible()) {
-    if (find.text('Home').evaluate().isNotEmpty) {
-      await tester.tap(find.text('Home').first);
-    } else {
-      await tester.tap(find.byIcon(Icons.home_outlined).first);
-    }
-    await _until(tester, _homeVisible);
-  }
+  final home = find.byKey(const ValueKey('home-nav-0'));
+  await _until(tester, () => home.evaluate().isNotEmpty);
+  await _frames(tester, 10);
+  await tester.tap(home);
+  await _until(tester, _homeVisible);
   await _frames(tester, 6);
   await _newFile(tester, name, source);
 }
 
 Future<void> _execute(WidgetTester tester) async {
-  final element = tester.element(find.text('Execute'));
-  var invoked = false;
-  element.visitAncestorElements((ancestor) {
-    final widget = ancestor.widget;
-    if (widget is PressScale) {
-      widget.onTap?.call();
-      invoked = true;
-      return false;
-    }
-    return true;
-  });
-  expect(invoked, isTrue, reason: 'botão Execute');
+  // Chama o botão direto: o teclado virtual pode cobrir o ponto do toque.
+  tester
+      .widget<AppButton>(find.byKey(const ValueKey('editor-execute')))
+      .onPressed!();
   await _frames(tester, 6);
 }
 

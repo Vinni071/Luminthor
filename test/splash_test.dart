@@ -42,7 +42,9 @@ Future<ProviderContainer> pumpSplash(
     splashPlayerFactoryProvider.overrideWithValue(() => player),
   ]);
   addTearDown(container.dispose);
-  if (light) container.read(settingsProvider.notifier).toggleTheme();
+  if (light) {
+    container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
+  }
   AppRouter.router.go('/');
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
@@ -64,7 +66,7 @@ void main() {
       expect(find.byKey(const ValueKey('luminthor-splash')), findsOneWidget);
       player.completion.add(true);
       await tester.pumpAndSettle();
-      expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+      expect(find.text('O que vamos programar hoje?'), findsOneWidget);
       expect(player.disposed, isTrue);
       expect(tester.takeException(), isNull);
     });
@@ -98,11 +100,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('skip-splash')));
     await tester.pump();
     expect(find.text('Preparando seu espaço...'), findsOneWidget);
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsNothing);
+    expect(find.text('O que vamos programar hoje?'), findsNothing);
     expect(player.disposed, isTrue);
     initialization.complete(null);
     await tester.pumpAndSettle();
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+    expect(find.text('O que vamos programar hoje?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -117,7 +119,7 @@ void main() {
     expect(logo.part, LogoPart.full);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+    expect(find.text('O que vamos programar hoje?'), findsOneWidget);
     expect(player.disposed, isTrue);
   });
 
@@ -127,7 +129,7 @@ void main() {
     await pumpSplash(tester, player);
     await tester.pump(const Duration(seconds: 15));
     await tester.pumpAndSettle();
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+    expect(find.text('O que vamos programar hoje?'), findsOneWidget);
     expect(player.disposed, isTrue);
   });
 
@@ -139,7 +141,7 @@ void main() {
     player.completion.add(true);
     await tester.pumpAndSettle();
     expect(find.text('Falha na engine de teste'), findsOneWidget);
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsNothing);
+    expect(find.text('O que vamos programar hoje?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

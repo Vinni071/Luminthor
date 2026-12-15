@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:luminthor/app/theme/app_icons.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
+import 'package:luminthor/shared/widgets/app_surfaces.dart';
 
 /// "From idea to execution" onboarding dialog.
 class HomeGuideDialog extends StatelessWidget {
@@ -9,29 +12,29 @@ class HomeGuideDialog extends StatelessWidget {
     return AlertDialog(
       title: const Text('Da ideia à execução'),
       content: const SizedBox(
-          width: 380,
-          child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _GuideStep(
-                    number: '01',
-                    title: 'Escreva em Lumi',
-                    description:
-                        'Crie um arquivo ou escolha um template para começar.'),
-                SizedBox(height: 20),
-                _GuideStep(
-                    number: '02',
-                    title: 'Execute e explore',
-                    description:
-                        'Toque em Execute. Veja a saída, os tokens e a árvore de sintaxe nas abas do editor.'),
-                SizedBox(height: 20),
-                _GuideStep(
-                    number: '03',
-                    title: 'Entenda cada passo',
-                    description:
-                        'Na aba de depuração, acompanhe as variáveis e avance pela execução do programa.'),
-              ])),
+        width: 380,
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            _GuideStep(
+                icon: AppIcons.codeXml,
+                title: 'Escreva em Lumi',
+                description:
+                    'Crie um arquivo ou escolha um template para começar.'),
+            SizedBox(height: 18),
+            _GuideStep(
+                icon: AppIcons.play,
+                title: 'Execute e explore',
+                description:
+                    'Toque em Executar. Veja a saída no console, e os tokens e a árvore de sintaxe nas abas do editor.'),
+            SizedBox(height: 18),
+            _GuideStep(
+                icon: AppIcons.bug,
+                title: 'Entenda cada passo',
+                description:
+                    'Na aba Trace, acompanhe as variáveis e avance pela execução do programa.'),
+          ]),
+        ),
+      ),
       actions: [
         FilledButton(
             onPressed: () => Navigator.pop(context),
@@ -42,12 +45,12 @@ class HomeGuideDialog extends StatelessWidget {
 }
 
 class _GuideStep extends StatelessWidget {
-  final String number;
+  final IconData icon;
   final String title;
   final String description;
 
   const _GuideStep({
-    required this.number,
+    required this.icon,
     required this.title,
     required this.description,
   });
@@ -55,19 +58,17 @@ class _GuideStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(number,
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.w700)),
+      IconTile(icon, highlighted: true),
       const SizedBox(width: 14),
       Expanded(
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-        const SizedBox(height: 6),
-        Text(description, style: const TextStyle(fontSize: 13, height: 1.5))
-      ])),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: AppText.label
+                  .copyWith(color: Theme.of(context).colorScheme.onSurface)),
+          const SizedBox(height: 2),
+          Text(description, style: AppText.body.copyWith(fontSize: 14)),
+        ]),
+      ),
     ]);
   }
 }

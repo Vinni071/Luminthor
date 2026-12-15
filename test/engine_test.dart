@@ -195,7 +195,7 @@ void main() async {
       ),
     ));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Execute'));
+    await tester.tap(find.text('Executar'));
     // Native replies use the real event loop; provider updates use the widget
     // test's clock. Advance both until execution completes.
     for (var attempt = 0;

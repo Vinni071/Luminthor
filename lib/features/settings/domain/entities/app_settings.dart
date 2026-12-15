@@ -7,9 +7,13 @@ class AppSettings {
   final double fontSize;
   final bool useLightTheme;
 
+  /// Follows the device and ignores [useLightTheme].
+  final bool followSystemTheme;
+
   const AppSettings({
     this.fontSize = defaultFontSize,
     this.useLightTheme = false,
+    this.followSystemTheme = false,
   });
 
   /// Keeps a font size inside the range offered by the settings slider, so a

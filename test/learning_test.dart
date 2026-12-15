@@ -7,11 +7,9 @@ import 'package:hive/hive.dart';
 import 'package:luminthor/app/app.dart';
 import 'package:luminthor/app/router/app_router.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
-import 'package:luminthor/features/home/presentation/widgets/home_components.dart';
 import 'package:luminthor/features/learning/data/repositories/local_learning_progress_repository.dart';
 import 'package:luminthor/features/learning/domain/entities/learning_path.dart';
 import 'package:luminthor/features/learning/presentation/viewmodels/learning_view_model.dart';
-import 'package:luminthor/features/learning/presentation/widgets/learning_style.dart';
 import 'package:luminthor/features/settings/presentation/viewmodels/settings_view_model.dart';
 import 'package:luminthor/features/workspace/presentation/viewmodels/workspace_view_model.dart';
 
@@ -125,11 +123,14 @@ void main() {
     testWidgets('Map and lesson fit ${size.width.toInt()}px in both themes',
         (tester) async {
       final container = await pumpLearning(tester, size: size);
-      // At desktop widths the Home sidebar also lists it.
-      expect(find.text('Trilha Lumi'), findsWidgets);
-      expect(find.text('0 XP'), findsOneWidget);
+      expect(find.text('Trilha Lumi'), findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.byKey(const ValueKey('learning-xp')),
+              matching: find.text('0')),
+          findsOneWidget);
       expect(tester.takeException(), isNull);
-      container.read(settingsProvider.notifier).toggleTheme();
+      container.read(settingsProvider.notifier).setThemeMode(ThemeMode.light);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await tester.tap(find.byKey(const ValueKey('continue-learning')));
@@ -141,7 +142,7 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      container.read(settingsProvider.notifier).toggleTheme();
+      container.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -172,12 +173,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('check-answer')));
     await tester.pumpAndSettle();
     expect(container.read(learningProvider).xp, 50);
+    expect(find.text('Mandou bem!'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('next-lesson')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('next-lesson')));
     await tester.pumpAndSettle();
     expect(find.text('Um passo de cada vez'), findsOneWidget);
-    expect(find.textContaining('Isso mesmo!'), findsNothing);
+    expect(find.text('Mandou bem!'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -232,15 +234,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Home provides an entry into the learning roadmap',
+  testWidgets('Home continues the next lesson and lists the roadmap',
       (tester) async {
     await pumpLearning(tester, route: '/', size: const Size(1440, 1100));
     await tester.tap(find.byKey(const ValueKey('home-learning')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('continue-learning')), findsOneWidget);
-    await tester.tap(find.text('Home'));
+    expect(find.text('Olá, Lumi!'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar à trilha'));
     await tester.pumpAndSettle();
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+    await tester.tap(find.text('Aprender'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('continue-learning')), findsOneWidget);
+    await tester.tap(find.text('Início'));
+    await tester.pumpAndSettle();
+    expect(find.text('O que vamos programar hoje?'), findsOneWidget);
     expect(find.byKey(const ValueKey('continue-learning')), findsNothing);
   });
 
@@ -261,7 +268,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('home-nav-0')));
     await tester.pumpAndSettle();
     expect(button, findsNothing);
-    expect(find.text('Seu próximo código\ncomeça aqui.'), findsOneWidget);
+    expect(find.text('O que vamos programar hoje?'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -277,17 +284,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('continue-learning')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-nav-3')), findsOneWidget);
-  });
-
-  testWidgets('Learning keeps its own colors inside Home', (tester) async {
-    await pumpLearning(tester);
-    final scaffold = tester.widget<Scaffold>(find
-        .ancestor(of: find.text('Trilha Lumi'), matching: find.byType(Scaffold))
-        .first);
-    final context = tester.element(find.text('Trilha Lumi'));
-    expect(scaffold.backgroundColor, LearningColors.of(context).background);
-    final theme = Theme.of(context);
-    expect(theme.colorScheme.surface,
-        isNot(HomePalette(theme.brightness == Brightness.dark).panel));
   });
 }

@@ -75,7 +75,7 @@ class LearningPath {
           code: 'print("Olá, mundo!");',
           output: 'Olá, mundo!',
           challenge:
-              'Troque a mensagem por uma apresentação sua e toque em Execute. '
+              'Troque a mensagem por uma apresentação sua e toque em Executar. '
               'Observe o texto no console.',
           question: 'Qual comando mostra uma mensagem no console?',
           answers: ['print("Olá!");', 'var mensagem = "Olá!";', '// Olá!'],
@@ -145,7 +145,7 @@ class LearningPath {
               'var pontos = 10;\nconst bonus = 5;\npontos = pontos + bonus;\nprint(pontos);',
           output: '15',
           challenge:
-              'Mude os pontos iniciais para 20. Execute e acompanhe o valor de pontos na aba Depuração.',
+              'Mude os pontos iniciais para 20. Execute e acompanhe o valor de pontos na aba Trace.',
           question: 'Qual é o valor de pontos ao final do exemplo original?',
           answers: ['10', '5', '15'],
           correctAnswer: 2,
@@ -423,7 +423,7 @@ class LearningPath {
               'var preco = 10;\nvar quantidade = 3;\n// Para calcular o total, use multiplicação.\nvar total = preco * quantidade;\nprint(total);',
           output: '30',
           challenge:
-              'Troque * por + e observe o resultado incorreto. Corrija, execute e avance pela aba Depuração. '
+              'Troque * por + e observe o resultado incorreto. Corrija, execute e avance pela aba Trace. '
               'Depois escreva prec no lugar de preco para observar o diagnóstico e restaure o nome.',
           question:
               'O programa executa, mas calcula 10 + 3 em vez de 10 * 3. Que tipo de erro é esse?',

@@ -14,21 +14,15 @@ void main() {
       ];
 
   group('HomeFilter', () {
-    test('overview previews at most three files and templates', () {
-      const filter = HomeFilter();
-      final matches = filter.matchingDocuments(documents(['a', 'b', 'c', 'd']));
-      expect(filter.visibleDocuments(matches), hasLength(3));
-      expect(filter.visibleTemplates(EditorTemplates.templates),
-          hasLength(HomeFilter.overviewLimit));
-      expect(filter.showsHero, isTrue);
-    });
-
-    test('search is case-insensitive and hides the hero', () {
-      final filter = const HomeFilter().search('  FATOR ');
-      final matches = filter
+    test('search ignores case and surrounding spaces', () {
+      final files = const HomeFilter(section: HomeSection.files)
+          .search('  FATOR ')
           .matchingDocuments(documents(['meu-fatorial.lumi', 'ola.lumi']));
-      expect(matches.map((d) => d.name), ['meu-fatorial.lumi']);
-      expect(filter.showsHero, isFalse);
+      expect(files.map((d) => d.name), ['meu-fatorial.lumi']);
+      final templates = const HomeFilter(section: HomeSection.templates)
+          .search('FATOR')
+          .visibleTemplates(EditorTemplates.templates);
+      expect(templates.map((t) => t.title), ['Repetições e fatorial']);
     });
 
     test('category narrows templates; switching section resets filters', () {
@@ -38,12 +32,30 @@ void main() {
       final templates = filter.visibleTemplates(EditorTemplates.templates);
       expect(templates, isNotEmpty);
       expect(templates.every((t) => t.category == 'Depuração'), isTrue);
-      expect(filter.showsRecentFiles, isFalse);
 
       final reset = filter.search('x').selectSection(HomeSection.files);
       expect(reset.query, isEmpty);
       expect(reset.category, EditorTemplates.allCategories);
-      expect(reset.showsTemplates, isFalse);
+    });
+
+    test('files are grouped by how recent they are, without empty groups', () {
+      final now = DateTime(2026, 11, 10, 12);
+      WorkspaceDocument file(String name, DateTime updatedAt) =>
+          WorkspaceDocument(
+              id: name, name: name, source: '', updatedAt: updatedAt);
+      final groups = const HomeFilter().groupedDocuments([
+        file('agora', now),
+        file('cedo', DateTime(2026, 11, 10)),
+        file('ontem', DateTime(2026, 11, 9, 23)),
+      ], now: now);
+      expect(
+          groups.map((recency, files) =>
+              MapEntry(recency, files.map((f) => f.name).toList())),
+          {
+            Recency.today: ['agora', 'cedo'],
+            Recency.thisWeek: ['ontem'],
+          });
+      expect(Recency.of(DateTime(2026, 10, 1), now: now), Recency.older);
     });
 
     test('every template category is offered as a filter', () {

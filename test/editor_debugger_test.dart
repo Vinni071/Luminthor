@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luminthor/app/theme/app_theme.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/presentation/screens/editor_screen.dart';
 import 'package:luminthor/features/editor/presentation/viewmodels/editor_view_model.dart';
 import 'package:luminthor/features/editor/presentation/widgets/console_panel.dart';
@@ -82,7 +83,7 @@ void main() {
         body: LumiCodeEditor(
           controller: controller,
           focusNode: focus,
-          style: AppTheme.editorTextStyle,
+          style: AppText.code,
           onChanged: (_) {},
         ),
       ),
@@ -115,7 +116,7 @@ void main() {
           child: LumiCodeEditor(
             controller: controller,
             focusNode: focus,
-            style: AppTheme.editorTextStyle.copyWith(fontSize: 18),
+            style: AppText.code.copyWith(fontSize: 18),
             highlightedLine: 1,
             readOnly: true,
             onChanged: (_) {},
@@ -303,7 +304,7 @@ void main() {
       currentStepIndex: 0,
     );
     await pumpEditorState(tester, state, const DebuggerTab());
-    expect(find.text('DECLARAÇÃO DE VARIÁVEL'), findsOneWidget);
+    expect(find.text('Declaração de variável'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

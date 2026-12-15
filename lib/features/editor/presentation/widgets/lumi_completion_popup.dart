@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-import 'package:luminthor/app/theme/editor_palette.dart';
+import 'package:luminthor/app/theme/app_tokens.dart';
+import 'package:luminthor/app/theme/app_typography.dart';
 import 'package:luminthor/features/editor/domain/lumi_completion.dart';
 
 class LumiCompletionPopup extends StatefulWidget {
@@ -53,7 +54,7 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.editorColors;
+    final t = context.tokens;
     // Keep taps inside the editor's input region so the keyboard, the focus and
     // the cursor stay active when a suggestion is chosen.
     return TextFieldTapRegion(
@@ -61,13 +62,10 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
         child: MediaQuery.withClampedTextScaling(
           maxScaleFactor: 1.5,
           child: Material(
-            color: colors.dock,
-            surfaceTintColor: Colors.transparent,
-            elevation: 8,
-            shadowColor: colors.shadow,
+            color: t.surface2,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: colors.dockBorder),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              side: BorderSide(color: t.lineStrong),
             ),
             clipBehavior: Clip.antiAlias,
             child: ListView.builder(
@@ -81,8 +79,7 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
                   key: ValueKey('lumi-completion-${item.label}'),
                   onTap: () => widget.onSelected(item),
                   child: Container(
-                    color:
-                        index == widget.selectedIndex ? colors.selection : null,
+                    color: index == widget.selectedIndex ? t.voltSoft : null,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     child: Row(
                       children: [
@@ -91,12 +88,10 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
                             item.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.text,
-                              fontFamily: 'monospace',
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                            ),
+                            style: AppText.code.copyWith(
+                                fontSize: 13,
+                                color: t.ink,
+                                fontWeight: FontWeight.w500),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -105,10 +100,8 @@ class _LumiCompletionPopupState extends State<LumiCompletionPopup> {
                             item.detail,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors.subtle,
-                              fontSize: 11,
-                            ),
+                            style: AppText.caption
+                                .copyWith(fontSize: 11, color: t.inkMuted),
                           ),
                         ),
                       ],

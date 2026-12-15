@@ -5,5 +5,6 @@ abstract interface class SettingsRepository {
 
   Future<void> saveFontSize(double fontSize);
 
-  Future<void> saveUseLightTheme(bool useLightTheme);
+  Future<void> saveTheme(
+      {required bool useLightTheme, required bool followSystemTheme});
 }

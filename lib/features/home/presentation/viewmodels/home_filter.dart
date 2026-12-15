@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
+import 'package:luminthor/core/utils/relative_date.dart';
 import 'package:luminthor/features/templates/domain/editor_templates.dart';
 import 'package:luminthor/features/workspace/domain/entities/workspace_document.dart';
 
 /// Home destinations, in navigation order.
-enum HomeSection { home, files, templates, learning }
+enum HomeSection { home, files, templates, learning, settings }
 
 /// What the Home shows for the selected section, search and category.
 ///
@@ -11,7 +12,7 @@ enum HomeSection { home, files, templates, learning }
 /// held by the screen rather than by a global provider.
 @immutable
 class HomeFilter {
-  /// The overview only previews this many recent files and templates.
+  /// The overview only previews this many recent files.
   static const overviewLimit = 3;
 
   final HomeSection section;
@@ -38,36 +39,35 @@ class HomeFilter {
   HomeFilter selectCategory(String category) =>
       HomeFilter(section: section, query: query, category: category);
 
-  bool get showsLearning => section == HomeSection.learning;
-  bool get showsHero => section == HomeSection.home && query.isEmpty;
-  bool get showsRecentFiles => section != HomeSection.templates;
-  bool get showsTemplates => section != HomeSection.files;
-  bool get showsCategoryFilter => section == HomeSection.templates;
-
   List<WorkspaceDocument> matchingDocuments(
           Iterable<WorkspaceDocument> documents) =>
       documents
           .where((document) => document.name.toLowerCase().contains(query))
           .toList();
 
-  List<WorkspaceDocument> visibleDocuments(
-      List<WorkspaceDocument> matchingDocuments) {
-    return section == HomeSection.home
-        ? matchingDocuments.take(overviewLimit).toList()
-        : matchingDocuments;
+  /// Matching documents by [Recency], without empty groups.
+  Map<Recency, List<WorkspaceDocument>> groupedDocuments(
+      Iterable<WorkspaceDocument> documents,
+      {DateTime? now}) {
+    final matches = matchingDocuments(documents);
+    return {
+      for (final recency in Recency.values)
+        if (matches.any((d) => Recency.of(d.updatedAt, now: now) == recency))
+          recency: [
+            for (final document in matches)
+              if (Recency.of(document.updatedAt, now: now) == recency) document,
+          ],
+    };
   }
 
-  List<CodeTemplate> visibleTemplates(Iterable<CodeTemplate> templates) {
-    final matches = templates
-        .where((template) =>
-            (category == EditorTemplates.allCategories ||
-                template.category == category) &&
-            '${template.title} ${template.description} ${template.category}'
-                .toLowerCase()
-                .contains(query))
-        .toList();
-    return section == HomeSection.home && query.isEmpty
-        ? matches.take(overviewLimit).toList()
-        : matches;
-  }
+  List<CodeTemplate> visibleTemplates(
+          Iterable<CodeTemplate> templates) =>
+      templates
+          .where((template) =>
+              (category == EditorTemplates.allCategories ||
+                  template.category == category) &&
+              '${template.title} ${template.description} ${template.category}'
+                  .toLowerCase()
+                  .contains(query))
+          .toList();
 }

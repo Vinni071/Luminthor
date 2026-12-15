@@ -53,7 +53,7 @@ Ao invés de ser apenas um editor com saída de texto, o Luminthor permite aos e
 
 Para compilar e rodar o projeto localmente, certifique-se de ter instalado:
 
-1. **Flutter SDK** (versão 3.16 ou superior)
+1. **Flutter SDK** (versão 3.47 ou superior, a usada nos testes)
 2. **Rust & Cargo** (última versão estável)
    Para compilar para iOS, a versão mínima do sistema é **iOS 14**, exigida pelo seletor de arquivos. A abertura e a exportação no macOS usam acesso aos arquivos escolhidos pelo usuário.
 3. **Dependências do Linux Desktop** (necessárias para build nativo do Flutter no Linux):
